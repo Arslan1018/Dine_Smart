@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "597714290886",
+    "project_id": "dinesmart-80adf",
+    "storage_bucket": "dinesmart-80adf.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:597714290886:android:2d7972632ddb7f85902fc7",
+        "android_client_info": {
+          "package_name": "com.arslan.dinesmart"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "597714290886-i4kbe0mfn6aoi6qn97d9ds09o5ea1soo.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCmgTvT1Dw4pcdZAN4bwU7mItRLms_K6F4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "597714290886-i4kbe0mfn6aoi6qn97d9ds09o5ea1soo.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
