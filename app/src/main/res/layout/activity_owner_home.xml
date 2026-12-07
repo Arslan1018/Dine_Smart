@@ -299,6 +299,30 @@
                         app:cornerRadius="14dp" />
 
                     <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnSalesDashboard"
+                        android:layout_width="match_parent"
+                        android:layout_height="56dp"
+                        android:layout_marginTop="12dp"
+                        android:text="📊 Sales &amp; Revenue Analytics"
+                        android:textAllCaps="false"
+                        android:textSize="16sp"
+                        android:textStyle="bold"
+                        app:backgroundTint="#059669"
+                        app:cornerRadius="14dp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnAiInsights"
+                        android:layout_width="match_parent"
+                        android:layout_height="56dp"
+                        android:layout_marginTop="12dp"
+                        android:text="🤖 AI Demand Insights"
+                        android:textAllCaps="false"
+                        android:textSize="16sp"
+                        android:textStyle="bold"
+                        app:backgroundTint="#7C3AED"
+                        app:cornerRadius="14dp" />
+
+                    <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnViewMenu"
                         style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                         android:layout_width="match_parent"
@@ -311,6 +335,36 @@
                         android:textStyle="bold"
                         app:cornerRadius="14dp"
                         app:strokeColor="#E8590C"
+                        app:strokeWidth="1.5dp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnGenerateDemo"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="56dp"
+                        android:layout_marginTop="12dp"
+                        android:text="⚡ Generate Demo Data"
+                        android:textAllCaps="false"
+                        android:textColor="#2563EB"
+                        android:textSize="15sp"
+                        android:textStyle="bold"
+                        app:cornerRadius="14dp"
+                        app:strokeColor="#2563EB"
+                        app:strokeWidth="1.5dp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnDeleteDemo"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="56dp"
+                        android:layout_marginTop="12dp"
+                        android:text="🗑️ Delete Demo Data"
+                        android:textAllCaps="false"
+                        android:textColor="#DC2626"
+                        android:textSize="15sp"
+                        android:textStyle="bold"
+                        app:cornerRadius="14dp"
+                        app:strokeColor="#DC2626"
                         app:strokeWidth="1.5dp" />
 
                     <com.google.android.material.button.MaterialButton

@@ -24,6 +24,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.arslan.dinesmart.R;
 import com.arslan.dinesmart.model.Dish;
 import com.arslan.dinesmart.model.Order;
+import com.arslan.dinesmart.util.DemoDataGenerator;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.DocumentReference;
@@ -40,7 +41,7 @@ public class OwnerHomeActivity extends AppCompatActivity {
 
     private TextView tvWelcomeName;
     private TextView tvTotalRevenue, tvTotalOrders, tvPendingOrders, tvCompletedOrders, tvTotalMenuItems;
-    private Button btnAddDish, btnViewMenu, btnLogout;
+    private Button btnAddDish, btnViewMenu, btnLogout, btnGenerateDemo, btnDeleteDemo, btnSalesDashboard, btnAiInsights;
 
     private FirebaseAuth mAuth;
     private FirebaseFirestore db;
@@ -79,6 +80,10 @@ public class OwnerHomeActivity extends AppCompatActivity {
         btnAddDish = findViewById(R.id.btnAddDish);
         btnViewMenu = findViewById(R.id.btnViewMenu);
         btnLogout = findViewById(R.id.btnLogout);
+        btnSalesDashboard = findViewById(R.id.btnSalesDashboard);
+        btnAiInsights = findViewById(R.id.btnAiInsights);
+        btnGenerateDemo = findViewById(R.id.btnGenerateDemo);
+        btnDeleteDemo = findViewById(R.id.btnDeleteDemo);
 
         btnLogout.setOnClickListener(v -> logout());
 
@@ -87,6 +92,26 @@ public class OwnerHomeActivity extends AppCompatActivity {
         btnViewMenu.setOnClickListener(v -> {
             startActivity(new Intent(OwnerHomeActivity.this, MenuActivity.class));
         });
+
+        if (btnSalesDashboard != null) {
+            btnSalesDashboard.setOnClickListener(v -> {
+                startActivity(new Intent(OwnerHomeActivity.this, SalesDashboardActivity.class));
+            });
+        }
+
+        if (btnAiInsights != null) {
+            btnAiInsights.setOnClickListener(v -> {
+                startActivity(new Intent(OwnerHomeActivity.this, AiInsightsActivity.class));
+            });
+        }
+
+        if (btnGenerateDemo != null) {
+            btnGenerateDemo.setOnClickListener(v -> showGenerateDemoConfirmation());
+        }
+
+        if (btnDeleteDemo != null) {
+            btnDeleteDemo.setOnClickListener(v -> showDeleteDemoConfirmation());
+        }
 
         loadUserData();
         listenToAnalytics();
@@ -279,6 +304,57 @@ public class OwnerHomeActivity extends AppCompatActivity {
 
         AlertDialog dialog = builder.create();
         dialog.show();
+    }
+
+    private void showGenerateDemoConfirmation() {
+        new AlertDialog.Builder(this)
+                .setTitle("Generate Demo Data")
+                .setMessage("Generate ~10 weeks of historical orders and ~150 reviews for analytics and AI testing?")
+                .setPositiveButton("Generate", (dialog, which) -> {
+                    setDemoButtonsEnabled(false);
+                    Toast.makeText(this, "Generating demo data in batches...", Toast.LENGTH_SHORT).show();
+                    DemoDataGenerator.generate(
+                            this,
+                            () -> {
+                                setDemoButtonsEnabled(true);
+                                Log.d(TAG, "Demo data generation completed successfully");
+                            },
+                            error -> {
+                                setDemoButtonsEnabled(true);
+                                Toast.makeText(this, "Error: " + error, Toast.LENGTH_LONG).show();
+                            }
+                    );
+                })
+                .setNegativeButton("Cancel", (dialog, which) -> dialog.dismiss())
+                .show();
+    }
+
+    private void showDeleteDemoConfirmation() {
+        new AlertDialog.Builder(this)
+                .setTitle("Delete Demo Data")
+                .setMessage("Are you sure you want to delete all generated demo orders and reviews?")
+                .setPositiveButton("Delete", (dialog, which) -> {
+                    setDemoButtonsEnabled(false);
+                    Toast.makeText(this, "Deleting demo data in batches...", Toast.LENGTH_SHORT).show();
+                    DemoDataGenerator.deleteDemoData(
+                            this,
+                            () -> {
+                                setDemoButtonsEnabled(true);
+                                Log.d(TAG, "Demo data deletion completed successfully");
+                            },
+                            error -> {
+                                setDemoButtonsEnabled(true);
+                                Toast.makeText(this, "Error: " + error, Toast.LENGTH_LONG).show();
+                            }
+                    );
+                })
+                .setNegativeButton("Cancel", (dialog, which) -> dialog.dismiss())
+                .show();
+    }
+
+    private void setDemoButtonsEnabled(boolean enabled) {
+        if (btnGenerateDemo != null) btnGenerateDemo.setEnabled(enabled);
+        if (btnDeleteDemo != null) btnDeleteDemo.setEnabled(enabled);
     }
 
     private void logout() {

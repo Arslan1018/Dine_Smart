@@ -76,7 +76,7 @@
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardBackgroundColor="@android:color/white"
+                app:cardBackgroundColor="?attr/colorSurface"
                 app:cardCornerRadius="20dp"
                 app:cardElevation="6dp"
                 android:layout_marginBottom="16dp">
@@ -93,7 +93,7 @@
                         android:text="Live Order Progress"
                         android:textSize="18sp"
                         android:textStyle="bold"
-                        android:textColor="#1F2937"
+                        android:textColor="?attr/colorOnSurface"
                         android:layout_marginBottom="20dp" />
 
                     <!-- 4 Steps Indicator -->
@@ -237,7 +237,7 @@
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardBackgroundColor="@android:color/white"
+                app:cardBackgroundColor="?attr/colorSurface"
                 app:cardCornerRadius="20dp"
                 app:cardElevation="6dp">
 
@@ -253,7 +253,7 @@
                         android:layout_height="wrap_content"
                         android:text="Order ID: -"
                         android:textSize="14sp"
-                        android:textColor="#6B7280" />
+                        android:textColor="?android:attr/textColorSecondary" />
 
                     <TextView
                         android:id="@+id/tvOrderDate"
@@ -261,13 +261,13 @@
                         android:layout_height="wrap_content"
                         android:text="Placed: -"
                         android:textSize="12sp"
-                        android:textColor="#6B7280"
+                        android:textColor="?android:attr/textColorSecondary"
                         android:layout_marginTop="4dp" />
 
                     <View
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
-                        android:background="#E5E7EB"
+                        android:background="#11000000"
                         android:layout_marginVertical="14dp" />
 
                     <TextView
@@ -276,7 +276,7 @@
                         android:text="Ordered Items"
                         android:textSize="16sp"
                         android:textStyle="bold"
-                        android:textColor="#1F2937" />
+                        android:textColor="?attr/colorOnSurface" />
 
                     <TextView
                         android:id="@+id/tvOrderItemsList"
@@ -284,7 +284,7 @@
                         android:layout_height="wrap_content"
                         android:text="Loading items..."
                         android:textSize="14sp"
-                        android:textColor="#1F2937"
+                        android:textColor="?attr/colorOnSurface"
                         android:layout_marginTop="8dp" />
 
                     <View
@@ -322,6 +322,22 @@
             </com.google.android.material.card.MaterialCardView>
 
             <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnRateMeal"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:text="⭐ Rate Your Meal"
+                android:textAllCaps="false"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:textColor="#E8590C"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                app:strokeColor="#E8590C"
+                app:strokeWidth="1.5dp"
+                app:cornerRadius="14dp"
+                android:layout_marginTop="16dp"
+                android:visibility="gone" />
+
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnBackToMenu"
                 android:layout_width="match_parent"
                 android:layout_height="56dp"
@@ -331,7 +347,7 @@
                 android:textStyle="bold"
                 app:backgroundTint="#E8590C"
                 app:cornerRadius="14dp"
-                android:layout_marginTop="20dp" />
+                android:layout_marginTop="12dp" />
 
         </LinearLayout>
     </ScrollView>

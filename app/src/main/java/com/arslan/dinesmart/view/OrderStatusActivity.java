@@ -5,6 +5,7 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.util.Log;
+import android.view.View;
 import android.widget.Button;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -60,6 +61,7 @@ public class OrderStatusActivity extends AppCompatActivity {
         tvStep4Text = findViewById(R.id.tvStep4Text);
 
         Button btnBackToMenu = findViewById(R.id.btnBackToMenu);
+        Button btnRateMeal = findViewById(R.id.btnRateMeal);
 
         btnBackToMenu.setOnClickListener(v -> {
             Intent intent = new Intent(OrderStatusActivity.this, MenuActivity.class);
@@ -67,6 +69,14 @@ public class OrderStatusActivity extends AppCompatActivity {
             startActivity(intent);
             finish();
         });
+
+        if (btnRateMeal != null) {
+            btnRateMeal.setOnClickListener(v -> {
+                Intent intent = new Intent(OrderStatusActivity.this, ReviewActivity.class);
+                intent.putExtra("orderId", orderId);
+                startActivity(intent);
+            });
+        }
 
         if (orderId == null || orderId.isEmpty()) {
             Toast.makeText(this, "Order ID missing", Toast.LENGTH_SHORT).show();
@@ -125,6 +135,15 @@ public class OrderStatusActivity extends AppCompatActivity {
         // Update 4-Step Progress Indicator
         String status = order.status != null ? order.status.trim() : "Received";
         updateProgressSteps(status);
+
+        Button btnRateMeal = findViewById(R.id.btnRateMeal);
+        if (btnRateMeal != null) {
+            if ("Served".equalsIgnoreCase(status)) {
+                btnRateMeal.setVisibility(View.VISIBLE);
+            } else {
+                btnRateMeal.setVisibility(View.GONE);
+            }
+        }
     }
 
     private void updateProgressSteps(String status) {
@@ -147,12 +166,12 @@ public class OrderStatusActivity extends AppCompatActivity {
         if (active) {
             numView.setBackgroundColor(Color.parseColor("#4CAF50")); // Active Green
             numView.setTextColor(Color.WHITE);
-            textView.setTextColor(Color.BLACK);
+            textView.setTextColor(Color.parseColor("#4CAF50"));
             textView.setTypeface(null, Typeface.BOLD);
         } else {
             numView.setBackgroundColor(Color.parseColor("#9E9E9E")); // Inactive Gray
             numView.setTextColor(Color.WHITE);
-            textView.setTextColor(Color.GRAY);
+            textView.setTextColor(Color.parseColor("#9CA3AF"));
             textView.setTypeface(null, Typeface.NORMAL);
         }
     }

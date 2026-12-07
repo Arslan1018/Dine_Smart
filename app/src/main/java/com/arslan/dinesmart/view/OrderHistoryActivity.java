@@ -46,10 +46,20 @@ public class OrderHistoryActivity extends AppCompatActivity {
         progressBar = findViewById(R.id.progressBar);
 
         rvOrderHistory.setLayoutManager(new LinearLayoutManager(this));
-        adapter = new OrderHistoryAdapter(order -> {
-            Intent intent = new Intent(OrderHistoryActivity.this, OrderStatusActivity.class);
-            intent.putExtra("orderId", order.id);
-            startActivity(intent);
+        adapter = new OrderHistoryAdapter(new OrderHistoryAdapter.OnOrderClickListener() {
+            @Override
+            public void onOrderClick(Order order) {
+                Intent intent = new Intent(OrderHistoryActivity.this, OrderStatusActivity.class);
+                intent.putExtra("orderId", order.id);
+                startActivity(intent);
+            }
+
+            @Override
+            public void onRateClick(Order order) {
+                Intent intent = new Intent(OrderHistoryActivity.this, ReviewActivity.class);
+                intent.putExtra("orderId", order.id);
+                startActivity(intent);
+            }
         });
         rvOrderHistory.setAdapter(adapter);
 

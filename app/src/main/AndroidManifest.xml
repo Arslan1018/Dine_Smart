@@ -17,7 +17,8 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.DineSmart">
+        android:theme="@style/Theme.DineSmart"
+        tools:replace="android:allowBackup">
 
         <activity
             android:name=".view.SplashActivity"
@@ -28,17 +29,19 @@
             </intent-filter>
         </activity>
 
-        <activity android:name=".view.LoginActivity" />
-
-        <activity android:name=".view.SignupActivity" />
-        <activity android:name=".view.CustomerHomeActivity" />
-        <activity android:name=".view.StaffHomeActivity" />
-        <activity android:name=".view.OwnerHomeActivity" />
-        <activity android:name=".view.ScanActivity" />
-        <activity android:name=".view.MenuActivity" />
-        <activity android:name=".view.CartActivity" />
-        <activity android:name=".view.OrderStatusActivity" />
-        <activity android:name=".view.OrderHistoryActivity" />
+        <activity android:name=".view.LoginActivity" android:exported="false" />
+        <activity android:name=".view.SignupActivity" android:exported="false" />
+        <activity android:name=".view.CustomerHomeActivity" android:exported="false" />
+        <activity android:name=".view.StaffHomeActivity" android:exported="false" />
+        <activity android:name=".view.OwnerHomeActivity" android:exported="false" />
+        <activity android:name=".view.ScanActivity" android:exported="false" />
+        <activity android:name=".view.MenuActivity" android:exported="false" />
+        <activity android:name=".view.CartActivity" android:exported="false" />
+        <activity android:name=".view.OrderStatusActivity" android:exported="false" />
+        <activity android:name=".view.OrderHistoryActivity" android:exported="false" />
+        <activity android:name=".view.SalesDashboardActivity" android:exported="false" />
+        <activity android:name=".view.AiInsightsActivity" android:exported="false" />
+        <activity android:name=".view.ReviewActivity" android:exported="false" />
 
     </application>
 

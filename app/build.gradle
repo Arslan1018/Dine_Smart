@@ -5,14 +5,12 @@ plugins {
 
 android {
     namespace 'com.arslan.dinesmart'
-    compileSdk {
-        version = release(37)
-    }
+    compileSdk 36
 
     defaultConfig {
         applicationId "com.arslan.dinesmart"
         minSdk 26
-        targetSdk 37
+        targetSdk 36
         versionCode 1
         versionName "1.0"
 
@@ -33,6 +31,10 @@ android {
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_11
         targetCompatibility JavaVersion.VERSION_11
+    }
+
+    androidResources {
+        noCompress 'tflite'
     }
 }
 
@@ -73,4 +75,8 @@ dependencies {
     implementation 'com.github.PhilJay:MPAndroidChart:v3.1.0'
     implementation 'com.squareup.okhttp3:okhttp:4.12.0'
     implementation 'com.google.code.gson:gson:2.11.0'
+
+    // TensorFlow Lite
+    implementation 'org.tensorflow:tensorflow-lite:2.16.1'
+    implementation 'org.tensorflow:tensorflow-lite-api:2.16.1'
 }

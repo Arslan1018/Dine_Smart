@@ -20,6 +20,7 @@ public class OrderHistoryAdapter extends RecyclerView.Adapter<OrderHistoryAdapte
 
     public interface OnOrderClickListener {
         void onOrderClick(Order order);
+        void onRateClick(Order order);
     }
 
     private List<Order> orders = new ArrayList<>();
@@ -54,6 +55,7 @@ public class OrderHistoryAdapter extends RecyclerView.Adapter<OrderHistoryAdapte
 
     static class OrderViewHolder extends RecyclerView.ViewHolder {
         TextView tvOrderHistoryTable, tvOrderHistoryStatus, tvOrderHistoryDate, tvOrderHistoryItemsCount, tvOrderHistoryTotal;
+        View btnRateOrder;
 
         OrderViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -62,6 +64,7 @@ public class OrderHistoryAdapter extends RecyclerView.Adapter<OrderHistoryAdapte
             tvOrderHistoryDate = itemView.findViewById(R.id.tvOrderHistoryDate);
             tvOrderHistoryItemsCount = itemView.findViewById(R.id.tvOrderHistoryItemsCount);
             tvOrderHistoryTotal = itemView.findViewById(R.id.tvOrderHistoryTotal);
+            btnRateOrder = itemView.findViewById(R.id.btnRateOrder);
         }
 
         void bind(Order order, OnOrderClickListener listener) {
@@ -70,7 +73,9 @@ public class OrderHistoryAdapter extends RecyclerView.Adapter<OrderHistoryAdapte
             } else {
                 tvOrderHistoryTable.setText("Menu Order");
             }
-            tvOrderHistoryStatus.setText(order.status != null ? order.status : "Received");
+
+            String status = order.status != null ? order.status.trim() : "Received";
+            tvOrderHistoryStatus.setText(status);
 
             if (order.createdAt != null) {
                 SimpleDateFormat sdf = new SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.getDefault());
@@ -82,6 +87,19 @@ public class OrderHistoryAdapter extends RecyclerView.Adapter<OrderHistoryAdapte
             int itemCount = order.items != null ? order.items.size() : 0;
             tvOrderHistoryItemsCount.setText(itemCount + (itemCount == 1 ? " item" : " items"));
             tvOrderHistoryTotal.setText("Total: Rs " + (int) order.total);
+
+            if (btnRateOrder != null) {
+                if ("Served".equalsIgnoreCase(status)) {
+                    btnRateOrder.setVisibility(View.VISIBLE);
+                    btnRateOrder.setOnClickListener(v -> {
+                        if (listener != null) {
+                            listener.onRateClick(order);
+                        }
+                    });
+                } else {
+                    btnRateOrder.setVisibility(View.GONE);
+                }
+            }
 
             itemView.setOnClickListener(v -> {
                 if (listener != null) {
