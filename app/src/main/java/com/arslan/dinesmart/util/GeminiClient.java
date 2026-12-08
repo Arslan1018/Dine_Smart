@@ -13,6 +13,7 @@ import java.io.IOException;
 import java.util.concurrent.TimeUnit;
 
 import okhttp3.Call;
+import okhttp3.Callback;
 import okhttp3.MediaType;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
@@ -51,6 +52,10 @@ public class GeminiClient {
     }
 
     public void generate(String prompt, boolean json, Callback cb) {
+        generate(prompt, json, null, cb);
+    }
+
+    public void generate(String prompt, boolean json, Double temperature, Callback cb) {
         String apiKey = BuildConfig.GEMINI_KEY != null ? BuildConfig.GEMINI_KEY.trim() : "";
         String modelName = (BuildConfig.GEMINI_MODEL != null && !BuildConfig.GEMINI_MODEL.trim().isEmpty())
                 ? BuildConfig.GEMINI_MODEL.trim()
@@ -79,9 +84,14 @@ public class GeminiClient {
             JsonObject requestJson = new JsonObject();
             requestJson.add("contents", contentsArray);
 
-            if (json) {
+            if (json || temperature != null) {
                 JsonObject genConfig = new JsonObject();
-                genConfig.addProperty("responseMimeType", "application/json");
+                if (json) {
+                    genConfig.addProperty("responseMimeType", "application/json");
+                }
+                if (temperature != null) {
+                    genConfig.addProperty("temperature", temperature);
+                }
                 requestJson.add("generationConfig", genConfig);
             }
 
