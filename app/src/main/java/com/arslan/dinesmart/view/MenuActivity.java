@@ -95,6 +95,17 @@ public class MenuActivity extends AppCompatActivity {
         // Observe Cart LiveData
         Cart.getInstance().getCartCountLiveData().observe(this, count -> updateCartButton());
 
+        // AI Waiter Banner and FAB listeners
+        View cardAiWaiterBanner = findViewById(R.id.cardAiWaiterBanner);
+        View btnAskSamiBanner = findViewById(R.id.btnAskSamiBanner);
+        ExtendedFloatingActionButton fabAskAiWaiter = findViewById(R.id.fabAskAiWaiter);
+
+        View.OnClickListener openChatbotListener = v -> startActivity(new Intent(MenuActivity.this, ChatbotActivity.class));
+
+        if (cardAiWaiterBanner != null) cardAiWaiterBanner.setOnClickListener(openChatbotListener);
+        if (btnAskSamiBanner != null) btnAskSamiBanner.setOnClickListener(openChatbotListener);
+        if (fabAskAiWaiter != null) fabAskAiWaiter.setOnClickListener(openChatbotListener);
+
         // Floating Cart button listener
         fabViewCart.setOnClickListener(v -> {
             startActivity(new Intent(MenuActivity.this, CartActivity.class));

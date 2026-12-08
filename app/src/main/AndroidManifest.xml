@@ -42,6 +42,10 @@
         <activity android:name=".view.SalesDashboardActivity" android:exported="false" />
         <activity android:name=".view.AiInsightsActivity" android:exported="false" />
         <activity android:name=".view.ReviewActivity" android:exported="false" />
+        <activity
+            android:name=".view.ChatbotActivity"
+            android:windowSoftInputMode="adjustResize"
+            android:exported="false" />
 
     </application>
 

@@ -8,6 +8,8 @@ import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 
+import com.arslan.dinesmart.BuildConfig;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -22,8 +24,16 @@ import okhttp3.Response;
 public class GeminiAdviceService {
 
     private static final String TAG = "DineSmart";
-    private static final String GEMINI_API_KEY = "";
-    private static final String GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=";
+
+    private static String getApiKey() {
+        return BuildConfig.GEMINI_KEY != null ? BuildConfig.GEMINI_KEY.trim() : "";
+    }
+
+    private static String getModelName() {
+        return (BuildConfig.GEMINI_MODEL != null && !BuildConfig.GEMINI_MODEL.trim().isEmpty())
+                ? BuildConfig.GEMINI_MODEL.trim()
+                : "gemini-2.5-flash";
+    }
 
     public static class DemandChangeItem {
         public String dishName;
@@ -47,7 +57,7 @@ public class GeminiAdviceService {
         Executors.newSingleThreadExecutor().execute(() -> {
             List<String> adviceLines = null;
 
-            if (!GEMINI_API_KEY.trim().isEmpty()) {
+            if (!getApiKey().isEmpty()) {
                 adviceLines = callGeminiApi(topChanges);
             }
 
@@ -61,6 +71,12 @@ public class GeminiAdviceService {
     }
 
     private static List<String> callGeminiApi(List<DemandChangeItem> topChanges) {
+        String apiKey = getApiKey();
+        if (apiKey.isEmpty()) return null;
+
+        String modelName = getModelName();
+        String requestUrl = "https://generativelanguage.googleapis.com/v1beta/models/" + modelName + ":generateContent?key=" + apiKey;
+
         try {
             OkHttpClient client = new OkHttpClient();
             MediaType JSON = MediaType.get("application/json; charset=utf-8");
@@ -94,7 +110,7 @@ public class GeminiAdviceService {
 
             RequestBody body = RequestBody.create(requestJson.toString(), JSON);
             Request request = new Request.Builder()
-                    .url(GEMINI_URL + GEMINI_API_KEY)
+                    .url(requestUrl)
                     .post(body)
                     .build();
 

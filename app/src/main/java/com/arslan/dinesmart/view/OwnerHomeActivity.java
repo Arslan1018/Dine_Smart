@@ -34,6 +34,7 @@ import com.google.firebase.firestore.QueryDocumentSnapshot;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import java.util.Locale;
 
 public class OwnerHomeActivity extends AppCompatActivity {
 
@@ -151,13 +152,18 @@ public class OwnerHomeActivity extends AppCompatActivity {
 
                     if (snapshots != null) {
                         double totalRevenue = 0;
-                        int totalOrders = snapshots.size();
+                        int totalOrders = 0;
                         int pendingOrders = 0;
                         int completedOrders = 0;
 
                         for (QueryDocumentSnapshot doc : snapshots) {
                             try {
                                 Order order = doc.toObject(Order.class);
+                                if (order == null || Double.isNaN(order.total) || Double.isInfinite(order.total) || order.total < 0) {
+                                    continue;
+                                }
+
+                                totalOrders++;
                                 totalRevenue += order.total;
 
                                 String status = order.status != null ? order.status.trim() : "Received";
@@ -171,7 +177,7 @@ public class OwnerHomeActivity extends AppCompatActivity {
                             }
                         }
 
-                        tvTotalRevenue.setText("Rs " + (int) totalRevenue);
+                        tvTotalRevenue.setText(String.format(Locale.US, "Rs %,d", Math.round(totalRevenue)));
                         tvTotalOrders.setText(String.valueOf(totalOrders));
                         tvPendingOrders.setText(String.valueOf(pendingOrders));
                         tvCompletedOrders.setText(String.valueOf(completedOrders));

@@ -24,6 +24,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 
@@ -94,6 +95,16 @@ public class DemoDataGenerator {
     }
 
     public static void generate(Context context, Runnable onDone, Consumer<String> onError) {
+        // Delete existing demo data first so generating always produces fresh data
+        deleteDemoData(context, () -> {
+            performGenerate(context, onDone, onError);
+        }, err -> {
+            Log.w(TAG, "Proceeding with generation after delete check: " + err);
+            performGenerate(context, onDone, onError);
+        });
+    }
+
+    private static void performGenerate(Context context, Runnable onDone, Consumer<String> onError) {
         FirebaseFirestore db = FirebaseFirestore.getInstance();
 
         db.collection("menu").get()
@@ -199,58 +210,68 @@ public class DemoDataGenerator {
                 if (hourRoll < 40) {
                     // Lunch (13, 14, 15)
                     hour = 13 + random.nextInt(3);
-                } else if (hourRoll < 80) {
+                } else if (hourRoll < 85) {
                     // Dinner (19, 20, 21, 22)
                     hour = 19 + random.nextInt(4);
                 } else {
-                    // Other hours (11, 12, 16, 17, 18, 23)
-                    int[] otherHours = {11, 12, 16, 17, 18, 23};
-                    hour = otherHours[random.nextInt(otherHours.length)];
+                    // Off-peak (16, 17, 18, 23)
+                    hour = 16 + random.nextInt(8);
+                    if (hour > 23) hour = 23;
                 }
+
+                int minute = random.nextInt(60);
 
                 Calendar orderCal = (Calendar) dayCal.clone();
                 orderCal.set(Calendar.HOUR_OF_DAY, hour);
-                orderCal.set(Calendar.MINUTE, random.nextInt(60));
+                orderCal.set(Calendar.MINUTE, minute);
                 orderCal.set(Calendar.SECOND, random.nextInt(60));
                 Timestamp createdAt = new Timestamp(orderCal.getTime());
 
-                // Select items (1-5 distinct items)
-                int numItems = 1 + random.nextInt(5);
+                // Select dishes for order (1 to 4 distinct items)
                 List<OrderItem> orderItems = new ArrayList<>();
                 Set<String> addedDishIds = new HashSet<>();
+                int numItems = 1 + random.nextInt(4);
 
-                // Biryani sell boost of ~40% on Fri & Sun
-                if (isFridayOrSunday && biryaniDish != null && random.nextFloat() < 0.7f) {
-                    addOrderItem(orderItems, addedDishIds, biryaniDish, random);
-                    if (random.nextFloat() < 0.6f && raitaDish != null) {
+                // Check combo pair rules (70% probability)
+                float comboRoll = random.nextFloat();
+                if (comboRoll < 0.70f) {
+                    float pairRoll = random.nextFloat();
+                    if (pairRoll < 0.35f && burgerDish != null && friesDish != null) {
+                        addOrderItem(orderItems, addedDishIds, burgerDish, random);
+                        addOrderItem(orderItems, addedDishIds, friesDish, random);
+                        if (drinkDish != null && random.nextBoolean()) {
+                            addOrderItem(orderItems, addedDishIds, drinkDish, random);
+                        }
+                    } else if (pairRoll < 0.70f && biryaniDish != null && raitaDish != null) {
+                        addOrderItem(orderItems, addedDishIds, biryaniDish, random);
                         addOrderItem(orderItems, addedDishIds, raitaDish, random);
+                    } else if (pairRoll < 0.85f && pizzaDish != null && drinkDish != null) {
+                        addOrderItem(orderItems, addedDishIds, pizzaDish, random);
+                        addOrderItem(orderItems, addedDishIds, drinkDish, random);
+                    } else if (karahiDish != null && naanDish != null) {
+                        addOrderItem(orderItems, addedDishIds, karahiDish, random);
+                        addOrderItem(orderItems, addedDishIds, naanDish, random);
                     }
                 }
 
+                // Fill remaining items randomly up to numItems
                 while (orderItems.size() < numItems) {
                     Dish selectedDish;
-                    float randVal = random.nextFloat();
-
-                    if (randVal < 0.55f && !popularDishes.isEmpty()) {
+                    float pickRoll = random.nextFloat();
+                    if (pickRoll < 0.50f && !popularDishes.isEmpty()) {
                         selectedDish = popularDishes.get(random.nextInt(popularDishes.size()));
+                    } else if (pickRoll < 0.70f && isFridayOrSunday && biryaniDish != null) {
+                        selectedDish = biryaniDish;
                     } else {
                         selectedDish = dishes.get(random.nextInt(dishes.size()));
                     }
 
-                    if (addedDishIds.contains(selectedDish.id)) {
-                        if (addedDishIds.size() >= dishes.size()) break;
-                        continue;
-                    }
+                    if (selectedDish != null && !addedDishIds.contains(selectedDish.id)) {
+                        addOrderItem(orderItems, addedDishIds, selectedDish, random);
 
-                    addOrderItem(orderItems, addedDishIds, selectedDish, random);
-
-                    // Pair combos
-                    if (orderItems.size() < numItems) {
+                        // Trigger companion item rule
                         if (selectedDish == burgerDish && friesDish != null && random.nextFloat() < 0.7f) {
                             addOrderItem(orderItems, addedDishIds, friesDish, random);
-                            if (orderItems.size() < numItems && drinkDish != null && random.nextFloat() < 0.6f) {
-                                addOrderItem(orderItems, addedDishIds, drinkDish, random);
-                            }
                         } else if (selectedDish == biryaniDish && raitaDish != null && random.nextFloat() < 0.7f) {
                             addOrderItem(orderItems, addedDishIds, raitaDish, random);
                         } else if (selectedDish == pizzaDish && drinkDish != null && random.nextFloat() < 0.7f) {
@@ -266,7 +287,8 @@ public class DemoDataGenerator {
                     total += (item.qty * item.price);
                 }
 
-                DocumentReference orderRef = db.collection("orders").document();
+                String orderDocId = "demo_order_" + UUID.randomUUID().toString().replace("-", "");
+                DocumentReference orderRef = db.collection("orders").document(orderDocId);
                 String orderId = orderRef.getId();
                 int tableNumber = 1 + random.nextInt(10);
                 String userId = USER_POOL[random.nextInt(USER_POOL.length)];
@@ -313,7 +335,8 @@ public class DemoDataGenerator {
 
             reviewText = getRandomReviewText(rating, random);
 
-            DocumentReference revRef = db.collection("reviews").document();
+            String revDocId = "demo_review_" + UUID.randomUUID().toString().replace("-", "");
+            DocumentReference revRef = db.collection("reviews").document(revDocId);
             String revId = revRef.getId();
             String userId = USER_POOL[random.nextInt(USER_POOL.length)];
 
@@ -373,68 +396,102 @@ public class DemoDataGenerator {
         deleteDemoData(null, onDone, onError);
     }
 
+    private static boolean isDemoDoc(QueryDocumentSnapshot doc) {
+        if (doc == null) return false;
+
+        String docId = doc.getId();
+        if (docId != null && (docId.startsWith("demo") || docId.contains("demo"))) {
+            return true;
+        }
+
+        // Check 'demo' field (Boolean, String "true", or Number 1)
+        Object demoVal = doc.get("demo");
+        if (demoVal instanceof Boolean && (Boolean) demoVal) {
+            return true;
+        }
+        if (demoVal != null && ("true".equalsIgnoreCase(String.valueOf(demoVal)) || "1".equals(String.valueOf(demoVal)))) {
+            return true;
+        }
+
+        // Check 'userId' field
+        String userId = doc.getString("userId");
+        if (userId != null) {
+            if (userId.startsWith("demo_user_") || userId.startsWith("demo_") || userId.contains("demo")) {
+                return true;
+            }
+            for (String poolUser : USER_POOL) {
+                if (poolUser.equalsIgnoreCase(userId)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     public static void deleteDemoData(Context context, Runnable onDone, Consumer<String> onError) {
         Executors.newSingleThreadExecutor().execute(() -> {
             FirebaseFirestore db = FirebaseFirestore.getInstance();
-            List<DocumentReference> refsToDelete = new ArrayList<>();
+            int totalDeletedAllPasses = 0;
+            boolean hasMore = true;
+            List<String> queryErrors = new ArrayList<>();
+            int currentPass = 0;
+            int maxPasses = 15;
 
-            try {
+            while (hasMore && currentPass < maxPasses) {
+                currentPass++;
+                List<DocumentReference> refsToDelete = new ArrayList<>();
+
                 // 1. Collect demo orders
                 try {
                     QuerySnapshot ordersSnapshot = Tasks.await(db.collection("orders").get());
                     for (QueryDocumentSnapshot doc : ordersSnapshot) {
-                        Boolean isDemo = doc.getBoolean("demo");
-                        String userId = doc.getString("userId");
-                        if (Boolean.TRUE.equals(isDemo) || (userId != null && userId.startsWith("demo_user_"))) {
+                        if (isDemoDoc(doc)) {
                             refsToDelete.add(doc.getReference());
                         }
                     }
                 } catch (Exception e) {
-                    Log.e(TAG, "Error fetching orders for deletion: " + e.getMessage());
+                    String err = "Error fetching orders: " + e.getMessage();
+                    Log.e(TAG, err, e);
+                    queryErrors.add(err);
                 }
 
                 // 2. Collect demo reviews
                 try {
                     QuerySnapshot reviewsSnapshot = Tasks.await(db.collection("reviews").get());
                     for (QueryDocumentSnapshot doc : reviewsSnapshot) {
-                        Boolean isDemo = doc.getBoolean("demo");
-                        String userId = doc.getString("userId");
-                        if (Boolean.TRUE.equals(isDemo) || (userId != null && userId.startsWith("demo_user_"))) {
+                        if (isDemoDoc(doc)) {
                             refsToDelete.add(doc.getReference());
                         }
                     }
                 } catch (Exception e) {
-                    Log.e(TAG, "Error fetching reviews for deletion: " + e.getMessage());
+                    String err = "Error fetching reviews: " + e.getMessage();
+                    Log.e(TAG, err, e);
+                    queryErrors.add(err);
                 }
 
-                // 3. Collect demo menu items (if any)
+                // 3. Collect demo menu items (if any marked demo)
                 try {
                     QuerySnapshot menuSnapshot = Tasks.await(db.collection("menu").get());
                     for (QueryDocumentSnapshot doc : menuSnapshot) {
-                        Boolean isDemo = doc.getBoolean("demo");
-                        if (Boolean.TRUE.equals(isDemo)) {
+                        if (isDemoDoc(doc)) {
                             refsToDelete.add(doc.getReference());
                         }
                     }
                 } catch (Exception e) {
-                    Log.e(TAG, "Error fetching menu for deletion: " + e.getMessage());
+                    String err = "Error fetching menu: " + e.getMessage();
+                    Log.e(TAG, err, e);
+                    queryErrors.add(err);
                 }
 
                 if (refsToDelete.isEmpty()) {
-                    String msg = "No demo data found to delete.";
-                    Log.d(TAG, msg);
-                    new Handler(Looper.getMainLooper()).post(() -> {
-                        if (context != null) {
-                            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show();
-                        }
-                        if (onDone != null) onDone.run();
-                    });
-                    return;
+                    hasMore = false;
+                    break;
                 }
 
                 // Delete in chunks using WriteBatch with fallback to individual deletes
-                int chunkSize = 200;
-                int totalDeleted = 0;
+                int chunkSize = 400;
+                int passDeleted = 0;
 
                 for (int i = 0; i < refsToDelete.size(); i += chunkSize) {
                     int end = Math.min(i + chunkSize, refsToDelete.size());
@@ -446,13 +503,13 @@ public class DemoDataGenerator {
                             batch.delete(ref);
                         }
                         Tasks.await(batch.commit());
-                        totalDeleted += chunkRefs.size();
+                        passDeleted += chunkRefs.size();
                     } catch (Exception batchEx) {
                         Log.w(TAG, "Batch delete failed at index " + i + ", falling back to individual deletes: " + batchEx.getMessage());
                         for (DocumentReference ref : chunkRefs) {
                             try {
                                 Tasks.await(ref.delete());
-                                totalDeleted++;
+                                passDeleted++;
                             } catch (Exception indEx) {
                                 Log.e(TAG, "Failed to delete doc " + ref.getPath() + ": " + indEx.getMessage());
                             }
@@ -460,27 +517,33 @@ public class DemoDataGenerator {
                     }
                 }
 
-                final int finalDeletedCount = totalDeleted;
-                String successMsg = "Successfully deleted " + finalDeletedCount + " demo items!";
-                Log.d(TAG, successMsg);
+                totalDeletedAllPasses += passDeleted;
+                if (passDeleted == 0) {
+                    break;
+                }
+            }
 
+            final int finalDeletedCount = totalDeletedAllPasses;
+            if (finalDeletedCount == 0 && !queryErrors.isEmpty()) {
+                String errMsg = "Failed to query demo data: " + String.join("; ", queryErrors);
                 new Handler(Looper.getMainLooper()).post(() -> {
-                    if (context != null) {
-                        Toast.makeText(context, successMsg, Toast.LENGTH_LONG).show();
-                    }
-                    if (onDone != null) onDone.run();
-                });
-
-            } catch (Exception e) {
-                String errMsg = "Failed to delete demo data: " + e.getMessage();
-                Log.e(TAG, errMsg, e);
-                new Handler(Looper.getMainLooper()).post(() -> {
-                    if (context != null) {
-                        Toast.makeText(context, errMsg, Toast.LENGTH_LONG).show();
-                    }
+                    if (context != null) Toast.makeText(context, errMsg, Toast.LENGTH_LONG).show();
                     if (onError != null) onError.accept(errMsg);
                 });
+                return;
             }
+
+            String msg = (finalDeletedCount == 0)
+                    ? "No demo data found to delete."
+                    : ("Successfully deleted " + finalDeletedCount + " demo items!");
+            Log.d(TAG, msg);
+
+            new Handler(Looper.getMainLooper()).post(() -> {
+                if (context != null) {
+                    Toast.makeText(context, msg, Toast.LENGTH_LONG).show();
+                }
+                if (onDone != null) onDone.run();
+            });
         });
     }
 

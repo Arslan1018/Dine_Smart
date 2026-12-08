@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="40dp"
+    android:height="40dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+
+    <!-- Circle Background -->
+    <path
+        android:fillColor="#FFF7ED"
+        android:pathData="M12,12m-11,0a11,11 0,1 1,22 0a11,11 0,1 1,-22 0" />
+
+    <!-- Waiter / Cloche Dish Icon -->
+    <path
+        android:fillColor="#E8590C"
+        android:pathData="M12,4a1,1 0,0 1,1 1v1.07C16.83,6.57 19.8,9.75 20,13.75H4c0.2,-4 3.17,-7.18 7,-7.68V5a1,1 0,0 1,1 -1zM3,15h18v2H3v-2zM6,18h12v1.5H6V18z" />
+
+</vector>
