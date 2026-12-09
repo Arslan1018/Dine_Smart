@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">Dine Smart</string>
+    <string name="hint_ask_ai_waiter">What\'s good for 2 under 1500?</string>
 </resources>

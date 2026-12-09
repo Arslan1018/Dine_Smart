@@ -14,6 +14,7 @@ import java.util.List;
 public class ChatbotViewModel extends ViewModel {
 
     private static final int MAX_MESSAGES_PER_SESSION = 20;
+    private static final long DEBOUNCE_INTERVAL_MS = 1500;
 
     private final ChatbotRepository repository;
 
@@ -24,10 +25,10 @@ public class ChatbotViewModel extends ViewModel {
 
     private final List<ChatMessage> messageList = new ArrayList<>();
     private final List<String> historyStrings = new ArrayList<>();
+    private long lastSendTimestamp = 0;
 
     public ChatbotViewModel() {
         this.repository = new ChatbotRepository();
-        // Add initial greeting message
         addBotGreeting();
     }
 
@@ -50,16 +51,23 @@ public class ChatbotViewModel extends ViewModel {
         String trimmed = input.trim();
         if (trimmed.isEmpty()) return;
 
+        long now = System.currentTimeMillis();
+        if (now - lastSendTimestamp < DEBOUNCE_INTERVAL_MS) {
+            return; // Debounce ignore
+        }
+
+        Boolean currentlyLoading = isLoadingLiveData.getValue();
+        if (currentlyLoading != null && currentlyLoading) {
+            return; // Busy loading, ignore
+        }
+
         if (messageList.size() >= MAX_MESSAGES_PER_SESSION) {
             isLimitReachedLiveData.setValue(true);
             errorToastLiveData.setValue("Session limit of 20 messages reached.");
             return;
         }
 
-        Boolean currentlyLoading = isLoadingLiveData.getValue();
-        if (currentlyLoading != null && currentlyLoading) {
-            return; // Busy, ignore send
-        }
+        lastSendTimestamp = now;
 
         // Add user message
         ChatMessage userMsg = new ChatMessage(trimmed, ChatMessage.TYPE_USER);
@@ -82,10 +90,7 @@ public class ChatbotViewModel extends ViewModel {
             @Override
             public void onError(String error) {
                 isLoadingLiveData.setValue(false);
-                errorToastLiveData.setValue("Waiter is busy, try again. (" + error + ")");
-                ChatMessage fallbackMsg = new ChatMessage("Sorry, I'm having trouble connecting right now. Please try again in a moment!", ChatMessage.TYPE_BOT);
-                messageList.add(fallbackMsg);
-                messagesLiveData.setValue(new ArrayList<>(messageList));
+                // Silent fallback handling without error toast
             }
         });
     }

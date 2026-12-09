@@ -4,6 +4,8 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
+    android:clipChildren="false"
+    android:clipToPadding="false"
     android:paddingHorizontal="12dp"
     android:paddingVertical="6dp">
 
@@ -31,16 +33,17 @@
 
     </LinearLayout>
 
-    <!-- BOT MESSAGE BUBBLE (Left) -->
+    <!-- BOT MESSAGE CONTAINER (Left) -->
     <LinearLayout
         android:id="@+id/layoutBotBubble"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="start"
         android:orientation="vertical"
-        android:maxWidth="310dp"
+        android:clipChildren="false"
+        android:clipToPadding="false"
         android:visibility="gone">
 
+        <!-- Waiter Name & Avatar -->
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -64,6 +67,7 @@
 
         </LinearLayout>
 
+        <!-- Message Bubble Card -->
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -71,6 +75,7 @@
             android:background="@drawable/bg_bot_bubble"
             android:paddingHorizontal="14dp"
             android:paddingVertical="10dp"
+            android:maxWidth="300dp"
             android:elevation="1dp">
 
             <TextView
@@ -84,13 +89,15 @@
 
         </LinearLayout>
 
-        <!-- Recommended Dishes Horizontal List -->
+        <!-- Recommended Dishes Horizontal List (Full match_parent width below bubble) -->
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvRecommendedDishes"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="8dp"
             android:clipToPadding="false"
+            android:clipChildren="false"
+            android:paddingEnd="16dp"
             android:scrollbars="none"
             android:visibility="gone" />
 

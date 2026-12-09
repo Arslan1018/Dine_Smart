@@ -24,6 +24,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.arslan.dinesmart.R;
 import com.arslan.dinesmart.model.Dish;
 import com.arslan.dinesmart.model.Order;
+import com.arslan.dinesmart.util.ChatbotSelfTest;
 import com.arslan.dinesmart.util.DemoDataGenerator;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -34,6 +35,8 @@ import com.google.firebase.firestore.QueryDocumentSnapshot;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 public class OwnerHomeActivity extends AppCompatActivity {
@@ -114,8 +117,51 @@ public class OwnerHomeActivity extends AppCompatActivity {
             btnDeleteDemo.setOnClickListener(v -> showDeleteDemoConfirmation());
         }
 
+        Button btnRunSelfTest = findViewById(R.id.btnRunSelfTest);
+        if (btnRunSelfTest != null) {
+            btnRunSelfTest.setOnClickListener(v -> runChatbotSelfTest());
+        }
+
         loadUserData();
         listenToAnalytics();
+    }
+
+    private void runChatbotSelfTest() {
+        Toast.makeText(this, "Running Chatbot Self-Test...", Toast.LENGTH_SHORT).show();
+        db.collection("menu").get().addOnSuccessListener(querySnapshot -> {
+            List<Dish> dishes = new ArrayList<>();
+            if (querySnapshot != null) {
+                for (QueryDocumentSnapshot doc : querySnapshot) {
+                    Dish d = doc.toObject(Dish.class);
+                    d.id = doc.getId();
+                    if (d.available) dishes.add(d);
+                }
+            }
+
+            ChatbotSelfTest.TestResult res = ChatbotSelfTest.runSelfTest(dishes, null);
+
+            StringBuilder msg = new StringBuilder();
+            msg.append("Passed: ").append(res.passed).append("/").append(res.total).append("\n\n");
+            if (res.failures.isEmpty()) {
+                msg.append("All test cases passed successfully!");
+            } else {
+                msg.append("Failing cases:\n");
+                for (int i = 0; i < Math.min(8, res.failures.size()); i++) {
+                    msg.append("• ").append(res.failures.get(i)).append("\n");
+                }
+                if (res.failures.size() > 8) {
+                    msg.append("... and ").append(res.failures.size() - 8).append(" more (see Logcat).");
+                }
+            }
+
+            new AlertDialog.Builder(this)
+                    .setTitle("Chatbot Self-Test Results")
+                    .setMessage(msg.toString())
+                    .setPositiveButton("OK", (dialog, which) -> dialog.dismiss())
+                    .show();
+        }).addOnFailureListener(e -> {
+            Toast.makeText(this, "Error running self-test: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        });
     }
 
     private void loadUserData() {

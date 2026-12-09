@@ -2,15 +2,22 @@ package com.arslan.dinesmart.repository;
 
 import android.util.Log;
 
+import com.arslan.dinesmart.model.ChatQuery;
 import com.arslan.dinesmart.model.Dish;
 import com.arslan.dinesmart.model.Order;
 import com.arslan.dinesmart.model.OrderItem;
 import com.arslan.dinesmart.util.GeminiClient;
+import com.arslan.dinesmart.util.QueryParser;
+import com.arslan.dinesmart.util.RecommendationEngine;
+import com.arslan.dinesmart.util.ReplyBuilder;
+import com.google.firebase.Timestamp;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.QueryDocumentSnapshot;
 import com.google.gson.Gson;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -33,18 +40,6 @@ public class ChatbotRepository {
     public interface ChatCallback {
         void onResponse(String reply, List<Dish> recommendedDishes);
         void onError(String error);
-    }
-
-    public static class IntentFilter {
-        public String intent; // "recommend", "greeting", "other"
-        public Double maxPrice;
-        public Double minPrice;
-        public Boolean vegOnly;
-        public String spice; // "hot", "mild", "none"
-        public List<String> categories;
-        public List<String> keywords;
-        public Integer people;
-        public String language; // "english", "roman_urdu"
     }
 
     public ChatbotRepository() {
@@ -144,41 +139,59 @@ public class ChatbotRepository {
     }
 
     private void performHybridRecommendation(String userMessage, List<String> conversationHistory, ChatCallback callback) {
-        // STEP 1: Intent Extraction using GeminiClient (json = true, temperature = 0.1)
+        Log.d(TAG, "Raw User Message: " + userMessage);
+
+        // Always run Local QueryParser FIRST
+        ChatQuery localQuery = QueryParser.parse(userMessage);
+
         String categoriesListStr = cachedCategories != null ? cachedCategories.toString() : "[]";
 
-        String intentPrompt = "Extract the customer's request for a restaurant menu. Customer may write English or Roman Urdu. Menu categories: "
+        String nluPrompt = "You convert a restaurant customer's message into a JSON query. The customer writes English or Roman Urdu. Menu categories: "
                 + categoriesListStr
-                + ". Reply ONLY as JSON: {\"intent\":\"recommend\"|\"greeting\"|\"other\", \"maxPrice\":number|null, \"minPrice\":number|null, \"vegOnly\":true|false, \"spice\":\"hot\"|\"mild\"|\"none\", \"categories\":[from the list only], \"keywords\":[lowercase food words such as chicken, beef, rice, sweet, drink, cheese], \"people\":number|null, \"language\":\"english\"|\"roman_urdu\"}. Notes: 'meetha'/'sweet' means categories [Desserts] and keyword sweet; 'thanda'/'cold' or 'pani' means Drinks; 'spicy'/'teekha'/'masaledar' means spice 'hot'; 'mild'/'kam mirch' means 'mild'; 'under X' / 'X se kam' / 'budget X' sets maxPrice X. Customer: "
-                + userMessage;
+                + ". Use only these categories. Do not invent dishes. Rules: prices are in Rs; 'under/below/less than/X se kam/X tak/X ke andar/budget X' -> maxPrice; 'for two/2 log/do log' -> people; if the customer gives one total for several people set budgetIsTotal=true; 'meetha/sweet' -> Desserts; 'thanda/cold/drink/pani/juice' -> Drinks; 'teekha/spicy/masaledar' -> spice HOT; 'mild/kam mirch/not spicy' -> MILD; 'no X / bina X / X nahi' -> exclude; named foods or ingredients go to include; 'cheapest/sasta' -> sortBy CHEAPEST; 'popular/best/special' -> intent POPULAR; questions about restaurant name, timing, payment, order status, who the bot is -> INFO with infoTopic; greetings -> GREETING; chit-chat or unrelated questions -> OTHER. If the message mentions food, hunger, price, taste or asks for suggestions -> RECOMMEND. Language is UR only if the message has Roman Urdu words, otherwise EN.\n\n"
+                + "Examples:\n"
+                + "- \"Something under 500\" -> {\"intent\":\"RECOMMEND\", \"maxPrice\":500, \"language\":\"EN\"}\n"
+                + "- \"1000 sa kam ma kuch batao\" -> {\"intent\":\"RECOMMEND\", \"maxPrice\":1000, \"language\":\"UR\"}\n"
+                + "- \"My budget is 300\" -> {\"intent\":\"RECOMMEND\", \"maxPrice\":300, \"language\":\"EN\"}\n"
+                + "- \"spicy but vegetarian under 700\" -> {\"intent\":\"RECOMMEND\", \"vegOnly\":true, \"spice\":\"HOT\", \"maxPrice\":700, \"language\":\"EN\"}\n"
+                + "- \"kuch meetha batao\" -> {\"intent\":\"RECOMMEND\", \"categories\":[\"Desserts\"], \"include\":[\"sweet\"], \"language\":\"UR\"}\n"
+                + "- \"for two people total under 2000\" -> {\"intent\":\"RECOMMEND\", \"people\":2, \"maxPrice\":2000, \"budgetIsTotal\":true, \"language\":\"EN\"}\n"
+                + "- \"no chicken please\" -> {\"intent\":\"RECOMMEND\", \"exclude\":[\"chicken\"], \"language\":\"EN\"}\n"
+                + "- \"mild chicken dish\" -> {\"intent\":\"RECOMMEND\", \"spice\":\"MILD\", \"include\":[\"chicken\"], \"language\":\"EN\"}\n"
+                + "- \"cheapest thing you have\" -> {\"intent\":\"RECOMMEND\", \"sortBy\":\"CHEAPEST\", \"language\":\"EN\"}\n"
+                + "- \"what is your most popular dish\" -> {\"intent\":\"POPULAR\", \"language\":\"EN\"}\n"
+                + "- \"mujhe bhook lagi hai\" -> {\"intent\":\"RECOMMEND\", \"language\":\"UR\"}\n"
+                + "- \"do you have sushi\" -> {\"intent\":\"RECOMMEND\", \"include\":[\"sushi\"], \"language\":\"EN\"}\n"
+                + "- \"Your restaurant name\" -> {\"intent\":\"INFO\", \"infoTopic\":\"NAME\", \"language\":\"EN\"}\n"
+                + "- \"what time do you close\" -> {\"intent\":\"INFO\", \"infoTopic\":\"HOURS\", \"language\":\"EN\"}\n"
+                + "- \"tum kon ho\" -> {\"intent\":\"INFO\", \"infoTopic\":\"WHO_ARE_YOU\", \"language\":\"UR\"}\n"
+                + "- \"hello\" -> {\"intent\":\"GREETING\", \"language\":\"EN\"}\n"
+                + "- \"tell me a joke\" -> {\"intent\":\"OTHER\", \"language\":\"EN\"}\n\n"
+                + "Customer: " + userMessage;
 
-        geminiClient.generate(intentPrompt, true, 0.1, new GeminiClient.Callback() {
+        // Make ONE Gemini call (Step 1 - NLU Extraction, json=true, temperature=0.1)
+        geminiClient.generate(nluPrompt, true, 0.1, new GeminiClient.Callback() {
             @Override
             public void onSuccess(String rawJson) {
-                Log.d(TAG, "Extracted Filters JSON: " + rawJson);
+                Log.d(TAG, "Gemini Query JSON: " + rawJson);
 
-                IntentFilter filter = parseIntentFilter(rawJson);
+                ChatQuery geminiQuery = parseGeminiQuery(rawJson);
+                ChatQuery mergedQuery = mergeQueries(localQuery, geminiQuery);
 
-                // STEP 2: Java Filtering and Ranking (No AI)
-                List<Dish> chosenDishes = filterAndRankDishes(filter);
-
-                // STEP 3: Reply Text Generation (json = false, temperature = 0.6)
-                generateReplyText(userMessage, filter, chosenDishes, callback);
+                processAndReply(userMessage, mergedQuery, callback);
             }
 
             @Override
             public void onError(String error) {
-                Log.w(TAG, "Step 1 Intent Extraction failed (" + error + "), attempting local fallback intent.");
-                IntentFilter fallbackFilter = parseLocalFallbackIntent(userMessage);
-                Log.d(TAG, "Extracted Filters JSON (Local Fallback): " + gson.toJson(fallbackFilter));
+                Log.e(TAG, "Gemini NLU Step 1 call error (" + error + "). Proceeding silently with local QueryParser filters.");
+                Log.d(TAG, "Merged Query JSON (Local Parser Only): " + gson.toJson(localQuery));
 
-                List<Dish> chosenDishes = filterAndRankDishes(fallbackFilter);
-                generateReplyText(userMessage, fallbackFilter, chosenDishes, callback);
+                processAndReply(userMessage, localQuery, callback);
             }
         });
     }
 
-    private IntentFilter parseIntentFilter(String rawJson) {
+    private ChatQuery parseGeminiQuery(String rawJson) {
         try {
             String clean = rawJson.trim();
             if (clean.startsWith("```json")) clean = clean.substring(7);
@@ -186,344 +199,128 @@ public class ChatbotRepository {
             if (clean.endsWith("```")) clean = clean.substring(0, clean.length() - 3);
             clean = clean.trim();
 
-            IntentFilter filter = gson.fromJson(clean, IntentFilter.class);
-            if (filter != null) return filter;
+            ChatQuery query = gson.fromJson(clean, ChatQuery.class);
+            if (query != null) return query;
         } catch (Exception e) {
-            Log.w(TAG, "Error parsing intent filter JSON: " + e.getMessage());
+            Log.w(TAG, "Error parsing Gemini NLU query JSON: " + e.getMessage());
         }
-        return new IntentFilter();
+        return new ChatQuery();
     }
 
-    private IntentFilter parseLocalFallbackIntent(String userMessage) {
-        IntentFilter filter = new IntentFilter();
-        String lower = userMessage != null ? userMessage.toLowerCase() : "";
+    private ChatQuery mergeQueries(ChatQuery local, ChatQuery geminiIn) {
+        ChatQuery merged = new ChatQuery();
+        ChatQuery gemini = geminiIn != null ? geminiIn : new ChatQuery();
 
-        if (lower.contains("hello") || lower.contains("hi") || lower.contains("assalam") || lower.contains("hey")) {
-            filter.intent = "greeting";
+        // Local parser rules ALWAYS WIN for numbers (maxPrice, minPrice, people) and boolean safety filters (vegOnly, exclude)!
+        merged.maxPrice = local.maxPrice != null ? local.maxPrice : gemini.maxPrice;
+        merged.minPrice = local.minPrice != null ? local.minPrice : gemini.minPrice;
+        merged.budgetIsTotal = local.budgetIsTotal || gemini.budgetIsTotal;
+        merged.vegOnly = local.vegOnly || gemini.vegOnly;
+        merged.spice = (local.spice != null && !"NONE".equalsIgnoreCase(local.spice)) ? local.spice : (gemini.spice != null ? gemini.spice : "NONE");
+
+        // Exclude: merge local and gemini excludes
+        Set<String> exSet = new HashSet<>();
+        if (local.exclude != null) exSet.addAll(local.exclude);
+        if (gemini.exclude != null) exSet.addAll(gemini.exclude);
+        merged.exclude = new ArrayList<>(exSet);
+
+        // Include: merge local and gemini includes, filtering out any grammar/stop words
+        Set<String> incSet = new HashSet<>();
+        if (local.include != null) incSet.addAll(local.include);
+        if (gemini.include != null) incSet.addAll(gemini.include);
+
+        Set<String> stopWords = new HashSet<>(Arrays.asList(
+                "kam", "ma", "sa", "se", "tak", "andar", "under", "below", "budget", "price",
+                "batao", "bataoo", "chahiye", "mein", "me", "kuch", "good", "best", "for",
+                "total", "is", "of", "the", "and", "with", "without", "or", "something", "anything"
+        ));
+
+        List<String> cleanInc = new ArrayList<>();
+        for (String inc : incSet) {
+            if (inc != null && !inc.trim().isEmpty() && !stopWords.contains(inc.toLowerCase().trim())) {
+                cleanInc.add(inc);
+            }
+        }
+        merged.include = cleanInc;
+
+        // Categories: prefer local if present, else gemini
+        if (local.categories != null && !local.categories.isEmpty()) {
+            merged.categories = new ArrayList<>(local.categories);
+        } else if (gemini.categories != null) {
+            merged.categories = new ArrayList<>(gemini.categories);
+        }
+
+        merged.people = local.people != null ? local.people : gemini.people;
+
+        if (local.sortBy != null && !"NONE".equalsIgnoreCase(local.sortBy)) {
+            merged.sortBy = local.sortBy;
         } else {
-            filter.intent = "recommend";
+            merged.sortBy = gemini.sortBy != null ? gemini.sortBy : "NONE";
         }
 
-        filter.language = (lower.contains("hai") || lower.contains("ka") || lower.contains("batao") || lower.contains("chahiye") || lower.contains("meetha") || lower.contains("metha"))
-                ? "roman_urdu" : "english";
+        merged.language = local.language != null ? local.language : (gemini.language != null ? gemini.language : "EN");
 
-        if (lower.contains("veg") || lower.contains("sabzi")) {
-            filter.vegOnly = true;
+        // Intent: if local is GREETING, GREETING wins!
+        if ("GREETING".equalsIgnoreCase(local.intent)) {
+            merged.intent = "GREETING";
+        } else if (gemini.intent != null && !gemini.intent.trim().isEmpty()) {
+            merged.intent = gemini.intent.toUpperCase();
+        } else {
+            merged.intent = "RECOMMEND";
         }
 
-        if (lower.contains("spicy") || lower.contains("teekha") || lower.contains("masaledar")) {
-            filter.spice = "hot";
-        } else if (lower.contains("mild") || lower.contains("kam mirch")) {
-            filter.spice = "mild";
+        if (local.infoTopic != null && !"UNKNOWN".equalsIgnoreCase(local.infoTopic)) {
+            merged.intent = "INFO";
+            merged.infoTopic = local.infoTopic;
+        } else if (gemini.infoTopic != null && !"UNKNOWN".equalsIgnoreCase(gemini.infoTopic)) {
+            merged.infoTopic = gemini.infoTopic;
         }
 
-        List<String> cats = new ArrayList<>();
-        if (lower.contains("burger")) cats.add("Burgers");
-        if (lower.contains("pizza")) cats.add("Pizza");
-        if (lower.contains("desi") || lower.contains("biryani") || lower.contains("karahi")) cats.add("Desi");
-        if (lower.contains("drink") || lower.contains("beverage") || lower.contains("lassi") || lower.contains("thanda")) cats.add("Drinks");
-        if (lower.contains("metha") || lower.contains("meetha") || lower.contains("sweet") || lower.contains("dessert")) cats.add("Desserts");
-        filter.categories = cats;
-
-        List<String> kws = new ArrayList<>();
-        if (lower.contains("chicken")) kws.add("chicken");
-        if (lower.contains("beef")) kws.add("beef");
-        if (lower.contains("rice") || lower.contains("biryani")) kws.add("rice");
-        if (lower.contains("cheese")) kws.add("cheese");
-        if (lower.contains("sweet") || lower.contains("metha") || lower.contains("meetha")) kws.add("sweet");
-        if (lower.contains("sushi")) kws.add("sushi");
-        if (lower.contains("fish")) kws.add("fish");
-        if (lower.contains("pasta")) kws.add("pasta");
-        filter.keywords = kws;
-
-        return filter;
+        return merged;
     }
 
-    private List<Dish> filterAndRankDishes(IntentFilter filter) {
-        if (cachedAvailableMenu == null || cachedAvailableMenu.isEmpty()) {
-            return new ArrayList<>();
-        }
+    private void processAndReply(String userMessage, ChatQuery query, ChatCallback callback) {
+        Log.d(TAG, "Merged Query JSON: " + gson.toJson(query));
 
-        List<Dish> currentList = new ArrayList<>(cachedAvailableMenu.values());
-        Log.d(TAG, "Step 0 - Total Available Dishes: " + currentList.size());
+        List<Dish> availableList = cachedAvailableMenu != null ? new ArrayList<>(cachedAvailableMenu.values()) : new ArrayList<>();
+        RecommendationEngine.Result engineResult = RecommendationEngine.process(availableList, query, cachedPopularityMap);
 
-        // Hard Filter 1: maxPrice & minPrice (NEVER DROPPED)
-        List<Dish> priceFiltered = new ArrayList<>();
-        for (Dish d : currentList) {
-            boolean passMax = filter.maxPrice == null || d.price <= filter.maxPrice;
-            boolean passMin = filter.minPrice == null || d.price >= filter.minPrice;
-            if (passMax && passMin) {
-                priceFiltered.add(d);
-            }
-        }
-        currentList = priceFiltered;
-        Log.d(TAG, "Step 1 - After Price Filter (max=" + filter.maxPrice + ", min=" + filter.minPrice + "): " + currentList.size());
-
-        // Hard Filter 2: vegOnly (NEVER DROPPED)
-        if (filter.vegOnly != null && filter.vegOnly) {
-            List<Dish> vegFiltered = new ArrayList<>();
-            for (Dish d : currentList) {
-                if (d.isVeg) {
-                    vegFiltered.add(d);
-                }
-            }
-            currentList = vegFiltered;
-        }
-        Log.d(TAG, "Step 2 - After Veg Filter (vegOnly=" + filter.vegOnly + "): " + currentList.size());
-
-        // Preference Filter 3: Keywords
-        if (filter.keywords != null && !filter.keywords.isEmpty()) {
-            List<Dish> kwFiltered = new ArrayList<>();
-            for (Dish d : currentList) {
-                if (countKeywordMatches(d, filter.keywords) > 0) {
-                    kwFiltered.add(d);
-                }
-            }
-            if (!kwFiltered.isEmpty()) {
-                currentList = kwFiltered;
-                Log.d(TAG, "Step 3 - After Keyword Filter (" + filter.keywords + "): " + currentList.size());
-            } else {
-                Log.d(TAG, "Step 3 - Keyword Filter (" + filter.keywords + ") yielded 0 matches! Relaxing keyword filter.");
-            }
-        } else {
-            Log.d(TAG, "Step 3 - Keyword Filter skipped.");
-        }
-
-        // Preference Filter 4: Spice
-        if (filter.spice != null && !filter.spice.equalsIgnoreCase("none")) {
-            List<Dish> spiceFiltered = new ArrayList<>();
-            for (Dish d : currentList) {
-                if (filter.spice.equalsIgnoreCase("hot") && d.spiceLevel >= 2) {
-                    spiceFiltered.add(d);
-                } else if (filter.spice.equalsIgnoreCase("mild") && d.spiceLevel <= 1) {
-                    spiceFiltered.add(d);
-                }
-            }
-            if (!spiceFiltered.isEmpty()) {
-                currentList = spiceFiltered;
-                Log.d(TAG, "Step 4 - After Spice Filter (spice=" + filter.spice + "): " + currentList.size());
-            } else {
-                Log.d(TAG, "Step 4 - Spice Filter (" + filter.spice + ") yielded 0 matches! Relaxing spice filter.");
-            }
-        } else {
-            Log.d(TAG, "Step 4 - Spice Filter skipped.");
-        }
-
-        // Preference Filter 5: Categories
-        if (filter.categories != null && !filter.categories.isEmpty()) {
-            List<Dish> catFiltered = new ArrayList<>();
-            for (Dish d : currentList) {
-                if (d.category != null) {
-                    for (String cat : filter.categories) {
-                        if (d.category.equalsIgnoreCase(cat.trim())) {
-                            catFiltered.add(d);
-                            break;
-                        }
-                    }
-                }
-            }
-            if (!catFiltered.isEmpty()) {
-                currentList = catFiltered;
-                Log.d(TAG, "Step 5 - After Category Filter (" + filter.categories + "): " + currentList.size());
-            } else {
-                Log.d(TAG, "Step 5 - Category Filter (" + filter.categories + ") yielded 0 matches! Relaxing category filter.");
-            }
-        } else {
-            Log.d(TAG, "Step 5 - Category Filter skipped.");
-        }
-
-        if (currentList.isEmpty()) {
-            Log.d(TAG, "Filter cascade resulted in 0 dishes.");
-            return new ArrayList<>();
-        }
-
-        // Rank Candidates
-        final List<String> keywords = filter.keywords;
-        currentList.sort((d1, d2) -> {
-            int kwMatch1 = countKeywordMatches(d1, keywords);
-            int kwMatch2 = countKeywordMatches(d2, keywords);
-            if (kwMatch1 != kwMatch2) {
-                return Integer.compare(kwMatch2, kwMatch1);
-            }
-
-            Integer p1 = (cachedPopularityMap != null && d1.id != null) ? cachedPopularityMap.get(d1.id) : null;
-            Integer p2 = (cachedPopularityMap != null && d2.id != null) ? cachedPopularityMap.get(d2.id) : null;
-            int pop1 = p1 != null ? p1 : 0;
-            int pop2 = p2 != null ? p2 : 0;
-            if (pop1 != pop2) {
-                return Integer.compare(pop2, pop1);
-            }
-
-            return Double.compare(d1.price, d2.price);
-        });
-
-        // If keywords were specified (e.g. "sushi"), but 0 dishes matched any keyword:
-        if (filter.keywords != null && !filter.keywords.isEmpty()) {
-            boolean hasKeywordMatch = false;
-            for (Dish d : currentList) {
-                if (countKeywordMatches(d, filter.keywords) > 0) {
-                    hasKeywordMatch = true;
-                    break;
-                }
-            }
-            if (!hasKeywordMatch) {
-                Log.d(TAG, "Keywords were provided " + filter.keywords + " but 0 candidate dishes matched. Returning empty list.");
-                return new ArrayList<>();
-            }
-        }
-
-        // Selection: Multi-person vs Single
-        List<Dish> chosen = new ArrayList<>();
-        if (filter.people != null && filter.people >= 2) {
-            Set<String> usedCategories = new HashSet<>();
-            double maxBudget = filter.maxPrice != null ? filter.maxPrice * 1.0 : Double.MAX_VALUE;
-            double currentTotal = 0;
-
-            for (Dish d : currentList) {
-                String cat = d.category != null ? d.category.toLowerCase() : "";
-                if (!usedCategories.contains(cat) && (currentTotal + d.price <= maxBudget)) {
-                    chosen.add(d);
-                    usedCategories.add(cat);
-                    currentTotal += d.price;
-                    if (chosen.size() >= 3) break;
-                }
-            }
-
-            if (chosen.isEmpty()) {
-                for (Dish d : currentList) {
-                    if (currentTotal + d.price <= maxBudget || chosen.isEmpty()) {
-                        chosen.add(d);
-                        currentTotal += d.price;
-                        if (chosen.size() >= 3) break;
-                    }
-                }
-            }
-        } else {
-            double maxBudget = filter.maxPrice != null ? filter.maxPrice : Double.MAX_VALUE;
-            double currentTotal = 0;
-            for (Dish d : currentList) {
-                if (currentTotal + d.price <= maxBudget || chosen.isEmpty()) {
-                    chosen.add(d);
-                    currentTotal += d.price;
-                    if (chosen.size() >= 3) break;
-                }
-            }
-        }
+        Log.d(TAG, "Engine Status: " + engineResult.status + ", Returned Dishes Count: " + (engineResult.dishes != null ? engineResult.dishes.size() : 0));
 
         List<String> chosenNames = new ArrayList<>();
-        for (Dish d : chosen) {
-            chosenNames.add(d.name + " (Rs " + (int) d.price + ")");
+        if (engineResult.dishes != null) {
+            for (Dish d : engineResult.dishes) {
+                chosenNames.add(d.name + " (Rs " + (int) d.price + ")");
+            }
         }
         Log.d(TAG, "Final Chosen Dishes: " + chosenNames);
 
-        return chosen;
-    }
+        String replyText = ReplyBuilder.buildReply(query, engineResult);
 
-    private int countKeywordMatches(Dish dish, List<String> keywords) {
-        if (dish == null || keywords == null || keywords.isEmpty()) return 0;
-        int count = 0;
-
-        String name = dish.name != null ? dish.name.toLowerCase() : "";
-        String desc = dish.description != null ? dish.description.toLowerCase() : "";
-        String cat = dish.category != null ? dish.category.toLowerCase() : "";
-
-        for (String kw : keywords) {
-            if (kw == null || kw.trim().isEmpty()) continue;
-            String k = kw.trim().toLowerCase();
-
-            // Synonym / Category expansions for Roman Urdu / English
-            if ((k.equals("sweet") || k.equals("metha") || k.equals("meetha")) && (cat.contains("dessert") || cat.contains("drink"))) {
-                count++;
-                continue;
-            }
-
-            boolean match = name.contains(k) || desc.contains(k) || cat.contains(k);
-            if (!match && dish.tags != null) {
-                for (String t : dish.tags) {
-                    if (t != null && t.toLowerCase().contains(k)) {
-                        match = true;
-                        break;
-                    }
-                }
-            }
-            if (match) count++;
-        }
-        return count;
-    }
-
-    private void generateReplyText(String userMessage, IntentFilter filter, List<Dish> chosenDishes, ChatCallback callback) {
-        String lang = filter != null && filter.language != null && filter.language.equalsIgnoreCase("roman_urdu")
-                ? "Roman Urdu" : "English";
-
-        if (filter != null && filter.intent != null && (filter.intent.equalsIgnoreCase("greeting") || filter.intent.equalsIgnoreCase("other"))) {
-            String greetingPrompt = "You are a friendly waiter named Sami at Spice Garden. Customer message: '" + userMessage
-                    + "'. Write a short, polite reply in " + lang + " under 25 words with a welcoming greeting or answer without recommending any dishes.";
-
-            geminiClient.generate(greetingPrompt, false, 0.6, new GeminiClient.Callback() {
-                @Override
-                public void onSuccess(String result) {
-                    if (callback != null) callback.onResponse(result.trim(), new ArrayList<>());
-                }
-
-                @Override
-                public void onError(String error) {
-                    String fallback = lang.equalsIgnoreCase("Roman Urdu")
-                            ? "Assalam-o-Alaikum! Main Sami hoon, aap ka AI Waiter. Main aap ki kya madad kar sakta hoon?"
-                            : "Hello! I am Sami, your AI Waiter. How can I help you today?";
-                    if (callback != null) callback.onResponse(fallback, new ArrayList<>());
-                }
-            });
-            return;
+        // Requirement 9: Save message to Firestore collection "chat_unmatched" if intent/status is OTHER or NO_MATCH
+        if ("OTHER".equalsIgnoreCase(query.intent) || "NO_MATCH".equalsIgnoreCase(engineResult.status)) {
+            saveUnmatchedMessage(userMessage);
         }
 
-        // Recommend Intent
-        if (chosenDishes == null || chosenDishes.isEmpty()) {
-            String emptyPrompt = "You are a friendly waiter named Sami at Spice Garden. Customer says: '" + userMessage
-                    + "'. Say politely in " + lang + " under 30 words that no dishes match their specific filters on our menu and suggest adjusting their budget or preferences (do not mention dish names).";
+        List<Dish> returnedDishes = ("GREETING".equalsIgnoreCase(query.intent) || "INFO".equalsIgnoreCase(query.intent) || "OTHER".equalsIgnoreCase(query.intent))
+                ? Collections.emptyList()
+                : (engineResult.dishes != null ? engineResult.dishes : Collections.emptyList());
 
-            geminiClient.generate(emptyPrompt, false, 0.6, new GeminiClient.Callback() {
-                @Override
-                public void onSuccess(String result) {
-                    if (callback != null) callback.onResponse(result.trim(), new ArrayList<>());
-                }
+        if (callback != null) {
+            callback.onResponse(replyText, returnedDishes);
+        }
+    }
 
-                @Override
-                public void onError(String error) {
-                    String fallback = lang.equalsIgnoreCase("Roman Urdu")
-                            ? "Maaf kijiyega, aap ki specific preferences ya budget ke mutabiq koi dish nahi mili. Baraye meharbani budget ya taste preferences change karke dekhein!"
-                            : "Sorry, no dishes match your specific criteria. Please try adjusting your budget or preferences!";
-                    if (callback != null) callback.onResponse(fallback, new ArrayList<>());
-                }
-            });
-        } else {
-            StringBuilder chosenStr = new StringBuilder();
-            for (Dish d : chosenDishes) {
-                chosenStr.append(d.name)
-                        .append(" (Rs ").append((int) d.price)
-                        .append(", Spice: ").append(d.spiceLevel >= 2 ? "Hot" : "Mild")
-                        .append(", ").append(d.isVeg ? "Veg" : "Non-Veg")
-                        .append("); ");
-            }
-
-            String recPrompt = "You are a friendly waiter named Sami at Spice Garden. Write a reply in " + lang
-                    + " under 35 words recommending exactly these dishes and nothing else: " + chosenStr.toString()
-                    + ". Mention prices in Rs. Do not mention any dish that is not in the list.";
-
-            geminiClient.generate(recPrompt, false, 0.6, new GeminiClient.Callback() {
-                @Override
-                public void onSuccess(String result) {
-                    if (callback != null) callback.onResponse(result.trim(), chosenDishes);
-                }
-
-                @Override
-                public void onError(String error) {
-                    Log.w(TAG, "Step 3 Gemini reply generation error (" + error + "), using template reply fallback.");
-                    String templateReply = lang.equalsIgnoreCase("Roman Urdu")
-                            ? "Ye dekhiye, aap ke liye behtareen suggestions:"
-                            : "Here are my top suggestions for you:";
-                    if (callback != null) callback.onResponse(templateReply, chosenDishes);
-                }
-            });
+    private void saveUnmatchedMessage(String message) {
+        try {
+            Map<String, Object> map = new HashMap<>();
+            map.put("message", message);
+            map.put("createdAt", Timestamp.now());
+            db.collection("chat_unmatched").add(map)
+                    .addOnSuccessListener(ref -> Log.d(TAG, "Saved unmatched message to chat_unmatched: " + message))
+                    .addOnFailureListener(e -> Log.w(TAG, "Failed to save unmatched message: " + e.getMessage()));
+        } catch (Exception e) {
+            Log.w(TAG, "Error saving unmatched message: " + e.getMessage());
         }
     }
 }
