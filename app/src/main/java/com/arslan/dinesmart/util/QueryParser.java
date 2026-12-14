@@ -1,31 +1,53 @@
 package com.arslan.dinesmart.util;
 
 import com.arslan.dinesmart.model.ChatQuery;
+import com.arslan.dinesmart.model.Dish;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class QueryParser {
 
-    public static ChatQuery parse(String userMessage) {
+    public static final Set<String> GREETING_VOCAB = new HashSet<>(Arrays.asList(
+            "hi", "hello", "hey", "hii", "salam", "salaam", "assalam", "assalamu", "alaikum", "o", "aoa",
+            "good", "morning", "afternoon", "evening", "night", "how", "are", "you", "doing", "kaise", "ho",
+            "kya", "haal", "hal", "hai", "kia", "sami", "bro", "yar", "bhai", "jee", "there", "sup", "yo",
+            "howdy", "namaste", "wassup"
+    ));
+
+    public static final Set<String> STRONG_URDU_MARKERS = new HashSet<>(Arrays.asList(
+            "kuch", "batao", "bataoo", "chahiye", "hai", "hain", "hmare", "hamare", "nahi", "kya", "aap", "tum",
+            "mujhe", "meetha", "metha", "thanda", "teekha", "bhook", "khana", "milega", "milegi", "dikhao",
+            "sa", "se", "ma", "mein", "kam", "tak", "log", "haan", "shukriya", "theek", "thik"
+    ));
+
+    public static ChatQuery parse(String userMessage, Map<String, Dish> availableMenu) {
+        return parse(userMessage, availableMenu, null);
+    }
+
+    public static ChatQuery parse(String userMessage, Map<String, Dish> availableMenu, String previousLanguage) {
         ChatQuery query = new ChatQuery();
         if (userMessage == null || userMessage.trim().isEmpty()) {
             query.intent = "RECOMMEND";
-            query.language = "EN";
+            query.language = previousLanguage != null ? previousLanguage : "EN";
             return query;
         }
 
         String raw = userMessage.trim();
-        String lower = raw.toLowerCase();
+        String lower = raw.toLowerCase(Locale.ROOT);
 
-        // 1. Language detection
-        boolean isRomanUrdu = containsAnyWord(lower, "kuch", "batao", "bataoo", "sa", "ma", "kam", "chahiye", "mein", "me", "hai", "hain", "ko", "ka", "ke", "ki", "par", "parh", "wali", "wala", "do", "bhi", "yeh", "ye", "mera", "meri", "hum", "sab", "andar", "se", "tak", "tum", "kon", "kaun", "bhook", "lagi", "bina", "mithai", "mujh", "mujhe");
-        query.language = isRomanUrdu ? "UR" : "EN";
+        // 1. Language detection with Strong Urdu Markers & Context Persistence
+        query.language = detectLanguage(lower, previousLanguage);
 
-        // 2. Greeting check - ONLY if message is purely a greeting and contains nothing else!
-        if (isPureGreeting(lower)) {
+        // 2. Greeting check - ONLY if EVERY token is in GREETING_VOCAB
+        if (isGreetingByGuard(lower)) {
             query.intent = "GREETING";
             return query;
         }
@@ -39,7 +61,7 @@ public class QueryParser {
         }
 
         // 4. Popular intent check
-        if (containsAnyWord(lower, "most popular", "popular dish", "best dish", "sab se accha", "special dish") || lower.equals("popular") || lower.equals("best")) {
+        if (containsAnyWord(lower, "most popular", "popular dish", "best dish", "sab se accha", "special dish", "mashhoor") || lower.equals("popular") || lower.equals("best")) {
             query.intent = "POPULAR";
             query.sortBy = "POPULAR";
         } else {
@@ -88,20 +110,20 @@ public class QueryParser {
         if (containsAnyWord(lower, "pizza", "pizzas", "cheesy")) {
             cats.add("Pizza");
         }
-        if (containsAnyWord(lower, "desi", "biryani", "karahi", "handi", "salan", "roti", "naan", "daal", "paneer")) {
+        if (containsAnyWord(lower, "desi", "biryani", "karahi", "handi", "salan", "roti", "naan", "daal", "paneer", "pakistani")) {
             cats.add("Desi");
         }
-        if (containsAnyWord(lower, "fries", "sides", "side", "wings", "chips")) {
+        if (containsAnyWord(lower, "fries", "sides", "side", "wings", "chips") || lower.contains("halka")) {
             cats.add("Sides");
         }
         query.categories = cats;
 
-        // 10. Exclude extraction (e.g. "no chicken", "bina gosht")
+        // 10. Exclude extraction (e.g. "no chicken", "bina gosht", "without onions", "no nuts")
         List<String> excludes = extractExcludes(lower);
         query.exclude = excludes;
 
-        // 11. Keywords/Include extraction
-        List<String> kws = new ArrayList<>();
+        // 11. Keywords/Include extraction (food words + matching cached menu names/tags)
+        Set<String> incSet = new HashSet<>();
         String[] foodKeywords = {
                 "chicken", "beef", "mutton", "rice", "cheese", "garlic",
                 "butter", "pepperoni", "veggie", "spinach", "paneer", "biryani", "karahi",
@@ -111,13 +133,32 @@ public class QueryParser {
         };
         for (String kw : foodKeywords) {
             if (lower.contains(kw) && !excludes.contains(kw)) {
-                kws.add(kw);
+                incSet.add(kw);
             }
         }
-        if (cats.contains("Desserts") && !kws.contains("sweet")) {
-            kws.add("sweet");
+
+        // Match cached menu dish names & tags
+        if (availableMenu != null && !availableMenu.isEmpty()) {
+            for (Dish dish : availableMenu.values()) {
+                if (dish == null || dish.name == null) continue;
+                String dName = dish.name.toLowerCase(Locale.ROOT);
+                String[] parts = dName.split("\\s+");
+                for (String p : parts) {
+                    if (p.length() > 2 && lower.contains(p) && !excludes.contains(p) && !isStopWord(p)) {
+                        incSet.add(p);
+                    }
+                }
+                if (dish.tags != null) {
+                    for (String t : dish.tags) {
+                        if (t != null && t.length() > 2 && lower.contains(t.toLowerCase(Locale.ROOT)) && !excludes.contains(t.toLowerCase(Locale.ROOT)) && !isStopWord(t.toLowerCase(Locale.ROOT))) {
+                            incSet.add(t.toLowerCase(Locale.ROOT));
+                        }
+                    }
+                }
+            }
         }
-        query.include = kws;
+
+        query.include = new ArrayList<>(incSet);
 
         // 12. People count extraction
         Integer pCount = extractPeopleCount(lower);
@@ -126,9 +167,9 @@ public class QueryParser {
         }
 
         // 13. SortBy extraction
-        if (containsAnyWord(lower, "cheapest", "sasta", "lowest price")) {
+        if (containsAnyWord(lower, "cheapest", "sasta", "lowest price", "jaldi", "quick")) {
             query.sortBy = "CHEAPEST";
-        } else if (containsAnyWord(lower, "popular", "best")) {
+        } else if (containsAnyWord(lower, "popular", "best", "special", "mashhoor")) {
             query.sortBy = "POPULAR";
         }
 
@@ -144,31 +185,117 @@ public class QueryParser {
         return query;
     }
 
-    private static boolean isPureGreeting(String lower) {
-        String cleaned = lower.replaceAll("[^a-z\\s]", "").trim();
-        return cleaned.equals("hello") || cleaned.equals("hi") || cleaned.equals("hey")
-                || cleaned.equals("salam") || cleaned.equals("assalam o alaikum")
-                || cleaned.equals("assalamu alaikum") || cleaned.equals("assalamoalaikum")
-                || cleaned.equals("how are you") || cleaned.equals("good morning")
-                || cleaned.equals("good evening") || cleaned.equals("good afternoon");
+    public static boolean isGreetingByGuard(String text) {
+        if (text == null || text.trim().isEmpty()) return false;
+        String cleaned = text.toLowerCase(Locale.ROOT).replaceAll("[^a-z\\s]", " ").replaceAll("\\s+", " ").trim();
+        if (cleaned.isEmpty()) return false;
+
+        String[] tokens = cleaned.split("\\s+");
+        for (String t : tokens) {
+            if (!GREETING_VOCAB.contains(t)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    public static String detectLanguage(String text, String previousLanguage) {
+        if (text == null || text.trim().isEmpty()) {
+            return previousLanguage != null ? previousLanguage : "EN";
+        }
+        String lower = text.toLowerCase(Locale.ROOT);
+        String[] tokens = lower.replaceAll("[^a-z\\s]", " ").split("\\s+");
+
+        for (String tok : tokens) {
+            if (STRONG_URDU_MARKERS.contains(tok)) {
+                return "UR";
+            }
+        }
+
+        String alphaOnly = lower.replaceAll("[^a-z]", "");
+        if (isAffirmativeOrNegative(alphaOnly) && previousLanguage != null) {
+            return previousLanguage;
+        }
+
+        return "EN";
+    }
+
+    private static boolean isAffirmativeOrNegative(String alphaOnly) {
+        return alphaOnly.equals("ok") || alphaOnly.equals("okay") || alphaOnly.equals("yes") || alphaOnly.equals("yeah")
+                || alphaOnly.equals("yep") || alphaOnly.equals("sure") || alphaOnly.equals("no") || alphaOnly.equals("nope")
+                || alphaOnly.equals("thanks") || alphaOnly.equals("thankyou");
+    }
+
+    public static String removePriceAndPeoplePhrases(String text) {
+        if (text == null) return "";
+        String result = text;
+
+        Pattern[] pricePatterns = new Pattern[]{
+                Pattern.compile("(?:under|below|less than|within|upto|up to|max|maximum|budget)(?:\\s+(?:is|of))?\\s*:?\\s*\\d+", Pattern.CASE_INSENSITIVE),
+                Pattern.compile("\\d+\\s*(?:rs|rupees|pkr)?\\s*(?:se|sa|say)\\s*(?:kam|km|andar|tak)", Pattern.CASE_INSENSITIVE),
+                Pattern.compile("\\d+\\s*(?:ke\\s+)?(?:andar|tak|ma|mein|me)", Pattern.CASE_INSENSITIVE),
+                Pattern.compile("(?:rs|pkr)\\.?\\s*\\d+", Pattern.CASE_INSENSITIVE),
+                Pattern.compile("\\d+\\s*(?:rs|rupees|pkr)", Pattern.CASE_INSENSITIVE)
+        };
+
+        for (Pattern p : pricePatterns) {
+            result = p.matcher(result).replaceAll("");
+        }
+
+        Pattern[] peoplePatterns = new Pattern[]{
+                Pattern.compile("for\\s+(?:\\d+|two|three|four)\\s*(?:people|person|log)?", Pattern.CASE_INSENSITIVE),
+                Pattern.compile("(?:\\d+|do|teen|char)\\s+log", Pattern.CASE_INSENSITIVE)
+        };
+
+        for (Pattern p : peoplePatterns) {
+            result = p.matcher(result).replaceAll("");
+        }
+
+        return result.trim().replaceAll("\\s+", " ");
     }
 
     private static String detectInfoTopic(String lower) {
-        if (lower.contains("restaurant name") || lower.contains("name of restaurant") || lower.contains("naam kya hai") || lower.equals("your name")) {
-            return "NAME";
-        }
-        if (lower.contains("time") || lower.contains("hours") || lower.contains("timing") || lower.contains("open") || lower.contains("close") || lower.contains("kab tak")) {
-            return "HOURS";
-        }
-        if (lower.contains("payment") || lower.contains("card") || lower.contains("cash") || lower.contains("pay")) {
-            return "PAYMENT";
-        }
-        if (lower.contains("order status") || lower.contains("mera order") || lower.contains("order kahan")) {
-            return "ORDER_STATUS";
-        }
-        if (lower.contains("who are you") || lower.contains("tum kon ho") || lower.contains("tu kaun") || lower.contains("who is sami")) {
-            return "WHO_ARE_YOU";
-        }
+        if (lower.contains("water") || lower.contains("pani")) return "WATER";
+        if (lower.contains("tissue")) return "TISSUES";
+        if (lower.contains("spoon") || lower.contains("fork") || lower.contains("cutlery") || lower.contains("chamach") || lower.contains("kanta")) return "CUTLERY";
+        if (lower.contains("clean table") || lower.contains("dirty table") || lower.contains("table saaf")) return "CLEAN_TABLE";
+        if (lower.contains("chair") || lower.contains("kursi")) return "CHAIR";
+        if (lower.contains("wifi password") || lower.contains("wi-fi password") || lower.contains("password")) return "WIFI_PASSWORD";
+        if (lower.contains("wifi") || lower.contains("wi-fi") || lower.contains("internet")) return "WIFI";
+        if (lower.contains("washroom") || lower.contains("toilet") || lower.contains("bathroom")) return "WASHROOM";
+        if (lower.contains("chinese")) return "CUISINE";
+        if (lower.contains("kids menu") || lower.contains("children menu") || lower.contains("bachon ka menu")) return "KIDS_MENU";
+        if (lower.contains("kids") || lower.contains("child") || lower.contains("bachon")) return "KIDS_ALLOWED";
+        if (lower.contains("discount") || lower.contains("deal") || lower.contains("offer")) return "DEALS";
+        if (lower.contains("tax") || lower.contains("gst")) return "TAX";
+        if (lower.contains("fresh")) return "FRESHNESS";
+        if (lower.contains("halal")) return "HALAL";
+        if (lower.contains("nut") || lower.contains("allergy") || lower.contains("badam") || lower.contains("moongphali")) return "ALLERGEN";
+        if (lower.contains("customize") || lower.contains("sauce") || lower.contains("ketchup")) return "CUSTOMIZATION";
+        if (lower.contains("cancel order") || lower.contains("change order")) return "ORDER_CHANGE";
+        if (lower.contains("reservation") || lower.contains("reserve") || lower.contains("book a table") || lower.contains("table book") || lower.contains("bookings")) return "RESERVATION";
+        if (lower.contains("outdoor") || lower.contains("outside seating") || lower.contains("bahar")) return "OUTDOOR_SEATING";
+        if (lower.contains("family area") || lower.contains("family hall") || lower.contains("family section")) return "FAMILY_AREA";
+        if (lower.contains("window")) return "WINDOW_SEATING";
+        if (lower.contains("capacity") || lower.contains("how many people can sit") || lower.contains("seats per table")) return "TABLE_CAPACITY";
+        if (lower.contains("waiting time") || lower.contains("wait for a table") || lower.contains("intezar")) return "WAITING_TIME";
+        if (lower.contains("delivery") || lower.contains("deliver")) return "DELIVERY";
+        if (lower.contains("takeaway") || lower.contains("parcel") || lower.contains("pick up")) return "TAKEAWAY";
+        if (lower.contains("jazzcash") || lower.contains("easypaisa") || lower.contains("card") || lower.contains("cash") || lower.contains("payment")) return "PAYMENT_METHODS";
+        if (lower.contains("split bill") || lower.contains("separate bills") || lower.contains("bill divide") || lower.contains("bantna")) return "SPLIT_BILL";
+        if (lower.contains("receipt") || lower.contains("parchi")) return "RECEIPT";
+        if (lower.contains("pay after") || lower.contains("pay first") || lower.contains("baad mein payment")) return "PAY_AFTER";
+        if (lower.contains("parking") || lower.contains("park")) return "PARKING";
+        if (lower.contains("ac") || lower.contains("air condition")) return "AC_INFO";
+        if (lower.contains("prayer") || lower.contains("namaz")) return "PRAYER_AREA";
+        if (lower.contains("cake")) return "OUTSIDE_CAKE";
+        if (lower.contains("birthday")) return "BIRTHDAY";
+        if (lower.contains("restaurant name") || lower.contains("name of restaurant") || lower.contains("naam kya hai") || lower.equals("your name") || lower.contains("restaurant ka naam")) return "NAME";
+        if (lower.contains("time") || lower.contains("hours") || lower.contains("timing") || lower.contains("open") || lower.contains("close") || lower.contains("kab tak") || lower.contains("sunday")) return "HOURS";
+        if (lower.contains("location") || lower.contains("where is") || lower.contains("kahan hai") || lower.contains("address") || lower.contains("pata")) return "LOCATION";
+        if (lower.contains("manager") || lower.contains("complain") || lower.contains("complaint") || lower.contains("problem") || lower.contains("satisfied") || lower.contains("cold") || lower.contains("late")) return "MANAGER_COMPLAINT";
+        if (lower.contains("order status") || lower.contains("mera order") || lower.contains("order kahan") || lower.contains("confirm")) return "ORDER_STATUS";
+        if (lower.contains("who are you") || lower.contains("tum kon ho") || lower.contains("tu kaun") || lower.contains("who is sami")) return "WHO_ARE_YOU";
         return null;
     }
 
@@ -216,8 +343,12 @@ public class QueryParser {
             Matcher m = p.matcher(lower);
             while (m.find()) {
                 String item = m.group(1);
-                if (item != null && !item.equals("meat") && !item.equals("gosht")) {
+                if (item != null && !item.equals("meat") && !item.equals("gosht") && !item.equals("piyaz") && !item.equals("onions") && !item.equals("nuts")) {
                     excludes.add(item);
+                } else if (item != null && (item.equals("piyaz") || item.equals("onions"))) {
+                    excludes.add("onions");
+                } else if (item != null && item.equals("nuts")) {
+                    excludes.add("nuts");
                 }
             }
         }
@@ -235,6 +366,12 @@ public class QueryParser {
             return 4;
         }
         return null;
+    }
+
+    private static boolean isStopWord(String word) {
+        if (word == null) return true;
+        String w = word.toLowerCase(Locale.ROOT);
+        return w.equals("with") || w.equals("and") || w.equals("the") || w.equals("for") || w.equals("deluxe") || w.equals("special") || w.equals("fresh") || w.equals("hot") || w.equals("cold");
     }
 
     private static boolean containsAnyWord(String text, String... words) {

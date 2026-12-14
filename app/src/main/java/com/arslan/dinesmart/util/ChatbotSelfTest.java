@@ -6,9 +6,9 @@ import com.arslan.dinesmart.model.ChatQuery;
 import com.arslan.dinesmart.model.Dish;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -29,19 +29,30 @@ public class ChatbotSelfTest {
         public Integer expectedMaxPrice;
         public Boolean expectedVeg;
         public String expectedStatus; // null if any OK/NO_MATCH allowed
+        public String expectedLanguage;
 
         public TestCase(String message, String expectedIntent, Integer expectedMaxPrice, Boolean expectedVeg, String expectedStatus) {
+            this(message, expectedIntent, expectedMaxPrice, expectedVeg, expectedStatus, null);
+        }
+
+        public TestCase(String message, String expectedIntent, Integer expectedMaxPrice, Boolean expectedVeg, String expectedStatus, String expectedLanguage) {
             this.message = message;
             this.expectedIntent = expectedIntent;
             this.expectedMaxPrice = expectedMaxPrice;
             this.expectedVeg = expectedVeg;
             this.expectedStatus = expectedStatus;
+            this.expectedLanguage = expectedLanguage;
         }
     }
 
     public static TestResult runSelfTest(List<Dish> menu, Map<String, Integer> popularityMap) {
         if (menu == null || menu.isEmpty()) {
             menu = getMockMenu();
+        }
+
+        Map<String, Dish> menuMap = new LinkedHashMap<>();
+        for (Dish d : menu) {
+            if (d != null && d.id != null) menuMap.put(d.id, d);
         }
 
         List<TestCase> testCases = get40TestCases();
@@ -51,8 +62,21 @@ public class ChatbotSelfTest {
         for (int i = 0; i < testCases.size(); i++) {
             TestCase tc = testCases.get(i);
             try {
-                ChatQuery query = QueryParser.parse(tc.message);
+                ChatQuery query = QueryParser.parse(tc.message, menuMap);
+
+                // Greeting guard check
+                if (QueryParser.isGreetingByGuard(tc.message)) {
+                    query.intent = "GREETING";
+                }
+
+                ItemResolver.ResolutionResult itemRes = ItemResolver.resolve(tc.message, query, menuMap);
+
                 RecommendationEngine.Result engineResult = RecommendationEngine.process(menu, query, popularityMap);
+
+                if (itemRes.isItemNotOnMenu && (itemRes.knownItemsFound == null || itemRes.knownItemsFound.isEmpty() || engineResult.dishes == null || engineResult.dishes.isEmpty())) {
+                    engineResult.status = "ITEM_NOT_ON_MENU";
+                    engineResult.dishes = Collections.emptyList();
+                }
 
                 boolean pass = true;
                 StringBuilder failReason = new StringBuilder();
@@ -61,6 +85,12 @@ public class ChatbotSelfTest {
                 if (tc.expectedIntent != null && !tc.expectedIntent.equalsIgnoreCase(query.intent)) {
                     pass = false;
                     failReason.append("Expected intent ").append(tc.expectedIntent).append(" got ").append(query.intent).append("; ");
+                }
+
+                // Language check
+                if (tc.expectedLanguage != null && !tc.expectedLanguage.equalsIgnoreCase(query.language)) {
+                    pass = false;
+                    failReason.append("Expected language ").append(tc.expectedLanguage).append(" got ").append(query.language).append("; ");
                 }
 
                 // Max price check
@@ -179,7 +209,24 @@ public class ChatbotSelfTest {
     private static List<TestCase> get40TestCases() {
         List<TestCase> list = new ArrayList<>();
 
-        // 17 Few-shot examples
+        // Specified required test cases
+        list.add(new TestCase("Sushi hai", "RECOMMEND", null, null, "ITEM_NOT_ON_MENU"));
+        list.add(new TestCase("Sushi ha", "RECOMMEND", null, null, "ITEM_NOT_ON_MENU"));
+        list.add(new TestCase("sushi", "RECOMMEND", null, null, "ITEM_NOT_ON_MENU"));
+        list.add(new TestCase("pasta?", "RECOMMEND", null, null, "ITEM_NOT_ON_MENU", "EN"));
+        list.add(new TestCase("do you have pasta", "RECOMMEND", null, null, "ITEM_NOT_ON_MENU", "EN"));
+        list.add(new TestCase("ok", "OTHER", null, null, null));
+        list.add(new TestCase("hello", "GREETING", null, null, null));
+        list.add(new TestCase("salam", "GREETING", null, null, null));
+        list.add(new TestCase("assalam o alaikum", "GREETING", null, null, null));
+        list.add(new TestCase("hi sami", "GREETING", null, null, null));
+        list.add(new TestCase("kya haal hai", "GREETING", null, null, null));
+        list.add(new TestCase("pizza hai", "RECOMMEND", null, null, "OK"));
+        list.add(new TestCase("biryani hai?", "RECOMMEND", null, null, "OK"));
+        list.add(new TestCase("burger ha", "RECOMMEND", null, null, "OK"));
+        list.add(new TestCase("noodles hain", "RECOMMEND", null, null, "ITEM_NOT_ON_MENU"));
+
+        // Few-shot examples & Budget/Veg/Spice/Categories/Info variants
         list.add(new TestCase("Something under 500", "RECOMMEND", 500, null, null));
         list.add(new TestCase("1000 sa kam ma kuch batao", "RECOMMEND", 1000, null, null));
         list.add(new TestCase("My budget is 300", "RECOMMEND", 300, null, null));
@@ -191,14 +238,11 @@ public class ChatbotSelfTest {
         list.add(new TestCase("cheapest thing you have", "RECOMMEND", null, null, null));
         list.add(new TestCase("what is your most popular dish", "POPULAR", null, null, null));
         list.add(new TestCase("mujhe bhook lagi hai", "RECOMMEND", null, null, null));
-        list.add(new TestCase("do you have sushi", "RECOMMEND", null, null, "ITEM_NOT_ON_MENU"));
         list.add(new TestCase("Your restaurant name", "INFO", null, null, null));
         list.add(new TestCase("what time do you close", "INFO", null, null, null));
         list.add(new TestCase("tum kon ho", "INFO", null, null, null));
-        list.add(new TestCase("hello", "GREETING", null, null, null));
         list.add(new TestCase("tell me a joke", "OTHER", null, null, null));
 
-        // Additional 23+ Budget, Veg, Spice, Categories, Info, Typo variants
         list.add(new TestCase("below Rs 500", "RECOMMEND", 500, null, null));
         list.add(new TestCase("500 se kam", "RECOMMEND", 500, null, null));
         list.add(new TestCase("500 tak", "RECOMMEND", 500, null, null));
@@ -224,10 +268,7 @@ public class ChatbotSelfTest {
 
         list.add(new TestCase("payment method", "INFO", null, null, null));
         list.add(new TestCase("order status", "INFO", null, null, null));
-        list.add(new TestCase("hi", "GREETING", null, null, null));
         list.add(new TestCase("asdfgh", "OTHER", null, null, null));
-
-        list.add(new TestCase("pasta", "RECOMMEND", null, null, "ITEM_NOT_ON_MENU"));
         list.add(new TestCase("under 100", "RECOMMEND", 100, null, "NOTHING_UNDER_BUDGET"));
 
         return list;

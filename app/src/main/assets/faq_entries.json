@@ -1,0 +1,884 @@
+{
+ "n_feat": 4096,
+ "ngrams": [
+  2,
+  3,
+  4
+ ],
+ "accept_threshold": 0.55,
+ "min_margin": 0.0,
+ "entries": [
+  {
+   "id": "menu_view",
+   "handler": "open_menu",
+   "answer_en": "Here is our menu. Tap below to browse all categories.",
+   "answer_ur": "Ye hamara menu hai. Neeche tap karke saari categories dekh sakte hain.",
+   "questions": [
+    "Can I see the menu?",
+    "What food items do you have?",
+    "Show me the menu",
+    "menu please",
+    "What do you serve?",
+    "Kya mujhe menu mil sakta hai?",
+    "Aap ke paas khanay mein kya kya available hai?",
+    "Menu dikha sakte hain?",
+    "Menu dikhao",
+    "Kya kya milta hai?"
+   ]
+  },
+  {
+   "id": "cuisine",
+   "handler": "static",
+   "answer_en": "{cuisine}",
+   "answer_ur": "{cuisine}",
+   "questions": [
+    "Do you have a Chinese menu?",
+    "Do you serve Pakistani food?",
+    "Is your food desi?",
+    "What kind of food do you serve?",
+    "Kya aap ke paas Chinese menu hai?",
+    "Kya aap Pakistani khana serve karte hain?",
+    "Aap kis qisam ka khana banate hain?",
+    "Kya aap desi khana banate hain?"
+   ]
+  },
+  {
+   "id": "popular",
+   "handler": "recommend:popular",
+   "answer_en": "Here are our most popular dishes:",
+   "answer_ur": "Ye hamari sab se mashhoor dishes hain:",
+   "questions": [
+    "What is your most popular dish?",
+    "What do you recommend?",
+    "Do you have any special dishes?",
+    "What do people usually order here?",
+    "What would you recommend for a first-time visitor?",
+    "What is your best seller?",
+    "Aap ki sab se mashhoor dish konsi hai?",
+    "Aap mujhe kya recommend karenge?",
+    "Kya aaj koi special dish hai?",
+    "Yahan log aam tor par kya order karte hain?",
+    "Jo pehli dafa yahan aya ho usay aap kya recommend karenge?",
+    "Sab se zyada kya bikta hai?"
+   ]
+  },
+  {
+   "id": "item_available",
+   "handler": "menu_available",
+   "answer_en": "Which dish do you mean? Tell me its name, for example: 'Is the Zinger Burger available?'",
+   "answer_ur": "Aap kaunsi dish ke baare mein pooch rahe hain? Naam batayein, jaise: 'Zinger Burger available hai?'",
+   "questions": [
+    "Is this dish available today?",
+    "Is the Zinger Burger available?",
+    "Do you have this dish right now?",
+    "Kya yeh dish aaj available hai?",
+    "Kya yeh dish abhi milegi?",
+    "Kya aaj yeh dish hai?"
+   ]
+  },
+  {
+   "id": "kids_menu",
+   "handler": "static",
+   "answer_en": "{kids_menu}",
+   "answer_ur": "{kids_menu}",
+   "questions": [
+    "Do you have a kids' menu?",
+    "Do you have food for children?",
+    "menu for children",
+    "Kya bachon ke liye alag menu hai?",
+    "Bachon ke liye khana hai?",
+    "Bachon ka menu"
+   ]
+  },
+  {
+   "id": "veg_options",
+   "handler": "recommend:veg",
+   "answer_en": "Here are our vegetarian options:",
+   "answer_ur": "Ye hamari vegetarian dishes hain:",
+   "questions": [
+    "Do you have vegetarian options?",
+    "Any vegetarian dishes?",
+    "What can a vegetarian eat here?",
+    "Kya vegetarian khana available hai?",
+    "Veg khana kya kya hai?",
+    "Kya veg dishes hain?"
+   ]
+  },
+  {
+   "id": "price_item",
+   "handler": "menu_price",
+   "answer_en": "Which dish do you mean? Tell me the name, for example: 'price of Chicken Biryani'.",
+   "answer_ur": "Kaunsi dish ki price? Naam batayein, jaise: 'Chicken Biryani ki price'.",
+   "questions": [
+    "How much does this dish cost?",
+    "What is the price of a burger?",
+    "How much is the pizza?",
+    "What is the cost of biryani?",
+    "Is dish ki price kitni hai?",
+    "Burger ki price kya hai?",
+    "Burger kitne ka hai?",
+    "Biryani kitne ki hai?"
+   ]
+  },
+  {
+   "id": "deals",
+   "handler": "static",
+   "answer_en": "{deals}",
+   "answer_ur": "{deals}",
+   "questions": [
+    "Do you have any discounts?",
+    "Do you offer family deals?",
+    "What is included in this deal?",
+    "Do you have any lunch deals?",
+    "Any offers going on?",
+    "Kya koi discount available hai?",
+    "Kya family deals available hain?",
+    "Is deal mein kya kya shamil hai?",
+    "Kya lunch deals available hain?",
+    "Koi offer chal raha hai?"
+   ]
+  },
+  {
+   "id": "tax",
+   "handler": "static",
+   "answer_en": "{tax}",
+   "answer_ur": "{tax}",
+   "questions": [
+    "Is tax included in the price?",
+    "Is service tax included?",
+    "Do prices include GST?",
+    "Kya price mein tax shamil hai?",
+    "Kya service tax shamil hai?",
+    "Tax alag se lagta hai?"
+   ]
+  },
+  {
+   "id": "cheapest",
+   "handler": "recommend:cheapest",
+   "answer_en": "Here are our most affordable dishes:",
+   "answer_ur": "Ye hamari sab se sasti dishes hain:",
+   "questions": [
+    "What is your cheapest meal?",
+    "What is the lowest priced item?",
+    "Show me the cheapest dishes",
+    "Aap ka sab se sasta meal konsa hai?",
+    "Sab se sasti cheez konsi hai?",
+    "Sasti dishes dikhao"
+   ]
+  },
+  {
+   "id": "spicy_check",
+   "handler": "menu_spice",
+   "answer_en": "Which dish do you mean? Tell me the name, for example: 'Is the Chicken Karahi spicy?'",
+   "answer_ur": "Kaunsi dish? Naam batayein, jaise: 'Chicken Karahi teekhi hai?'",
+   "questions": [
+    "Is this dish spicy?",
+    "How spicy is the karahi?",
+    "Is the biryani spicy?",
+    "Kya yeh dish spicy hai?",
+    "Karahi kitni teekhi hai?",
+    "Kya biryani teekhi hai?"
+   ]
+  },
+  {
+   "id": "contains_check",
+   "handler": "menu_contains",
+   "answer_en": "Which dish do you mean? Tell me the name, for example: 'Does the Zinger Burger contain cheese?'",
+   "answer_ur": "Kaunsi dish? Naam batayein, jaise: 'Zinger Burger mein cheese hai?'",
+   "questions": [
+    "Does this contain chicken?",
+    "Is this beef or chicken?",
+    "Does this contain cheese?",
+    "Is there chicken in the biryani?",
+    "Kya is mein chicken hai?",
+    "Yeh beef hai ya chicken?",
+    "Kya is mein cheese hai?",
+    "Kya burger mein beef hai?"
+   ]
+  },
+  {
+   "id": "allergen",
+   "handler": "static",
+   "answer_en": "{allergen}",
+   "answer_ur": "{allergen}",
+   "questions": [
+    "Does this contain nuts?",
+    "Any nut allergy items?",
+    "I have an allergy, what should I know?",
+    "Kya is mein nuts shamil hain?",
+    "Kya is mein badam ya moongphali hai?",
+    "Mujhe allergy hai"
+   ]
+  },
+  {
+   "id": "freshness",
+   "handler": "static",
+   "answer_en": "{freshness}",
+   "answer_ur": "{freshness}",
+   "questions": [
+    "Is the food fresh?",
+    "Do you use fresh ingredients?",
+    "Is everything freshly made?",
+    "Kya khana fresh hai?",
+    "Kya sab kuch fresh banta hai?",
+    "Kya khana taza banta hai?"
+   ]
+  },
+  {
+   "id": "halal",
+   "handler": "static",
+   "answer_en": "{halal}",
+   "answer_ur": "{halal}",
+   "questions": [
+    "Is this food halal?",
+    "Is your meat halal?",
+    "Kya yeh khana halal hai?",
+    "Kya aap ka gosht halal hai?"
+   ]
+  },
+  {
+   "id": "customize",
+   "handler": "static",
+   "answer_en": "{customization}",
+   "answer_ur": "{customization}",
+   "questions": [
+    "Can you make it less spicy?",
+    "Can you prepare it without onions?",
+    "Can I customize my order?",
+    "Can I add extra cheese?",
+    "Can I get extra ketchup?",
+    "Can I get it with less chilli?",
+    "I want extra sauce",
+    "Kya aap isay kam spicy bana sakte hain?",
+    "Kya aap isay piyaz ke baghair bana sakte hain?",
+    "Kya main apna order customize karwa sakta hoon?",
+    "Kya main extra cheese add karwa sakta hoon?",
+    "Kya mujhe extra ketchup mil sakta hai?",
+    "Bina piyaz ke bana do",
+    "Extra sauce chahiye"
+   ]
+  },
+  {
+   "id": "veg_suitable",
+   "handler": "menu_veg",
+   "answer_en": "Which dish do you mean? Tell me the name, for example: 'Is the Margherita Pizza vegetarian?'",
+   "answer_ur": "Kaunsi dish? Naam batayein, jaise: 'Margherita Pizza veg hai?'",
+   "questions": [
+    "Is this dish suitable for vegetarians?",
+    "Can vegetarians eat this?",
+    "Is the pizza vegetarian?",
+    "Kya yeh dish vegetarians ke liye suitable hai?",
+    "Kya yeh veg hai?",
+    "Kya yeh dish veg hai?"
+   ]
+  },
+  {
+   "id": "order_item",
+   "handler": "order_item",
+   "answer_en": "Here is what I found. Tap Add to put it in your cart:",
+   "answer_ur": "Ye dishes mili hain. Cart mein daalne ke liye Add dabayein:",
+   "questions": [
+    "I want to order a burger.",
+    "I would like two pizzas.",
+    "I'd like to order a pizza",
+    "Give me two burgers",
+    "Order a biryani for me",
+    "Mujhe burger order karna hai.",
+    "Mujhe do pizzas chahiye.",
+    "Mujhe zinger burger chahiye",
+    "Ek biryani order kar do"
+   ]
+  },
+  {
+   "id": "order_how",
+   "handler": "static",
+   "answer_en": "Yes, of course! Browse the menu, add dishes to your cart and tap Place Order. Your order goes straight to our kitchen.",
+   "answer_ur": "Ji bilkul! Menu se dishes cart mein daalein aur Place Order dabayein. Order seedha kitchen ko chala jata hai.",
+   "questions": [
+    "Can I order now?",
+    "How do I place an order?",
+    "How can I order?",
+    "Kya main abhi order kar sakta hoon?",
+    "Order kaise karun?",
+    "Order kaise hoga?"
+   ]
+  },
+  {
+   "id": "order_change",
+   "handler": "request:order_change",
+   "answer_en": "{order_change}",
+   "answer_ur": "{order_change}",
+   "questions": [
+    "Can I change my order?",
+    "Can I cancel my order?",
+    "I want to change my order",
+    "I want to cancel my order",
+    "Kya main apna order change karwa sakta hoon?",
+    "Kya main apna order cancel kar sakta hoon?",
+    "Order change karna hai",
+    "Order cancel karna hai"
+   ]
+  },
+  {
+   "id": "order_status",
+   "handler": "order_status",
+   "answer_en": "",
+   "answer_ur": "",
+   "questions": [
+    "How long will my order take?",
+    "Is my order confirmed?",
+    "Is my order out for delivery?",
+    "Can I track my order?",
+    "Where is my order?",
+    "How much longer for my food?",
+    "Mera order kitni dair mein ready hoga?",
+    "Kya mera order confirm ho gaya hai?",
+    "Kya mera order delivery ke liye nikal gaya hai?",
+    "Kya main apna order track kar sakta hoon?",
+    "Mera order kahan hai?",
+    "Mera order kab aayega?"
+   ]
+  },
+  {
+   "id": "reservation",
+   "handler": "static",
+   "answer_en": "{reservation}",
+   "answer_ur": "{reservation}",
+   "questions": [
+    "Do I need a reservation?",
+    "Can I reserve a table for two?",
+    "Is there a table available?",
+    "Can I book a table for tonight?",
+    "Do you take bookings?",
+    "Can I reserve for tomorrow?",
+    "Kya mujhe pehle table book karwana hoga?",
+    "Kya main do logon ke liye table reserve karwa sakta hoon?",
+    "Kya koi table available hai?",
+    "Kya main aaj raat ke liye table book karwa sakta hoon?",
+    "Table book karna hai",
+    "Kal ke liye table reserve karna hai"
+   ]
+  },
+  {
+   "id": "outdoor",
+   "handler": "static",
+   "answer_en": "{outdoor_seating}",
+   "answer_ur": "{outdoor_seating}",
+   "questions": [
+    "Do you have outdoor seating?",
+    "Is there outside seating?",
+    "Kya outdoor seating available hai?",
+    "Bahar baithne ki jagah hai?"
+   ]
+  },
+  {
+   "id": "family_area",
+   "handler": "static",
+   "answer_en": "{family_area}",
+   "answer_ur": "{family_area}",
+   "questions": [
+    "Do you have a separate family area?",
+    "Is there a family hall?",
+    "Kya family ke liye alag area hai?",
+    "Family section hai kya?"
+   ]
+  },
+  {
+   "id": "window",
+   "handler": "static",
+   "answer_en": "{window_seating}",
+   "answer_ur": "{window_seating}",
+   "questions": [
+    "Can we sit near the window?",
+    "Can I get a window seat?",
+    "Kya hum window ke paas baith sakte hain?",
+    "Window wali table mil sakti hai?"
+   ]
+  },
+  {
+   "id": "capacity",
+   "handler": "static",
+   "answer_en": "{table_capacity}",
+   "answer_ur": "{table_capacity}",
+   "questions": [
+    "How many people can sit at one table?",
+    "How many seats per table?",
+    "Ek table par kitne log baith sakte hain?",
+    "Ek table par kitne log?"
+   ]
+  },
+  {
+   "id": "waiting",
+   "handler": "static",
+   "answer_en": "{waiting_time}",
+   "answer_ur": "{waiting_time}",
+   "questions": [
+    "How long is the waiting time?",
+    "How long to wait for a table?",
+    "Table ke liye kitna wait karna hoga?",
+    "Table ke liye kitna intezar?"
+   ]
+  },
+  {
+   "id": "water",
+   "handler": "request:water",
+   "answer_en": "Sure! I've informed our staff. Water will be brought to Table {table} shortly.",
+   "answer_ur": "Ji zaroor! Maine staff ko bata diya hai. Table {table} par pani jald aa jayega.",
+   "questions": [
+    "Can I get some water?",
+    "Water please",
+    "Bring me some water",
+    "Kya mujhe pani mil sakta hai?",
+    "Pani chahiye",
+    "Pani le aao"
+   ]
+  },
+  {
+   "id": "tissues",
+   "handler": "request:tissues",
+   "answer_en": "Sure! I've informed our staff. Tissues will be brought to Table {table} shortly.",
+   "answer_ur": "Ji zaroor! Staff ko bata diya hai. Table {table} par tissues jald aa jayenge.",
+   "questions": [
+    "Can you bring some tissues?",
+    "Need tissues",
+    "Kya aap tissues la sakte hain?",
+    "Tissue paper chahiye"
+   ]
+  },
+  {
+   "id": "spoon",
+   "handler": "request:cutlery",
+   "answer_en": "Sure! I've informed our staff. Cutlery will be brought to Table {table} shortly.",
+   "answer_ur": "Ji zaroor! Staff ko bata diya hai. Table {table} par chamach jald aa jayega.",
+   "questions": [
+    "Can I get another spoon?",
+    "I need a fork",
+    "Extra spoon please",
+    "Kya mujhe ek aur chamach mil sakta hai?",
+    "Mujhe chamach chahiye",
+    "Kanta chahiye"
+   ]
+  },
+  {
+   "id": "clean_table",
+   "handler": "request:clean_table",
+   "answer_en": "Sure! I've informed our staff. They will clean Table {table} right away.",
+   "answer_ur": "Ji zaroor! Staff ko bata diya hai. Wo Table {table} abhi saaf kar denge.",
+   "questions": [
+    "Can you clean this table?",
+    "The table is dirty",
+    "Kya aap yeh table saaf kar sakte hain?",
+    "Table saaf kar do"
+   ]
+  },
+  {
+   "id": "washroom",
+   "handler": "static",
+   "answer_en": "{washroom}",
+   "answer_ur": "{washroom}",
+   "questions": [
+    "Where is the washroom?",
+    "Where is the toilet?",
+    "washrooms",
+    "Washroom kidhar hai?",
+    "Bathroom kahan hai?",
+    "Washroom kahan hai?"
+   ]
+  },
+  {
+   "id": "wifi",
+   "handler": "static",
+   "answer_en": "{wifi}",
+   "answer_ur": "{wifi}",
+   "questions": [
+    "Do you have Wi-Fi?",
+    "Is there internet here?",
+    "Kya aap ke paas Wi-Fi hai?",
+    "Wifi milta hai?"
+   ]
+  },
+  {
+   "id": "wifi_password",
+   "handler": "static",
+   "answer_en": "{wifi_password}",
+   "answer_ur": "{wifi_password}",
+   "questions": [
+    "What is the Wi-Fi password?",
+    "Wifi password please",
+    "Wi-Fi ka password kya hai?",
+    "Wifi ka password batao"
+   ]
+  },
+  {
+   "id": "manager",
+   "handler": "request:manager",
+   "answer_en": "Of course. I've asked the manager to come to Table {table}.",
+   "answer_ur": "Ji zaroor. Maine manager ko Table {table} par bulane ke liye keh diya hai.",
+   "questions": [
+    "Can I speak to the manager?",
+    "Can I talk to the manager?",
+    "I want to talk to a manager",
+    "Kya main manager se baat kar sakta hoon?",
+    "Manager ko bulao",
+    "Manager se baat karni hai"
+   ]
+  },
+  {
+   "id": "ac_request",
+   "handler": "request:ac",
+   "answer_en": "Sure! I've informed our staff about the AC at Table {table}.",
+   "answer_ur": "Ji zaroor! Staff ko Table {table} ke AC ke baare mein bata diya hai.",
+   "questions": [
+    "Can you turn on the AC?",
+    "Please increase the AC",
+    "It is hot, turn on the AC",
+    "Kya aap AC chala sakte hain?",
+    "AC on kar do",
+    "AC tez kar do"
+   ]
+  },
+  {
+   "id": "chair",
+   "handler": "request:chair",
+   "answer_en": "Sure! An extra chair will be brought to Table {table} shortly.",
+   "answer_ur": "Ji zaroor! Table {table} par ek aur kursi jald aa jayegi.",
+   "questions": [
+    "Can you bring an extra chair?",
+    "Need one more chair",
+    "Kya aap ek extra chair la sakte hain?",
+    "Ek aur kursi chahiye"
+   ]
+  },
+  {
+   "id": "delivery",
+   "handler": "static",
+   "answer_en": "{delivery}",
+   "answer_ur": "{delivery}",
+   "questions": [
+    "Do you offer home delivery?",
+    "How long does delivery take?",
+    "What are your delivery charges?",
+    "Do you deliver to my location?",
+    "Do you deliver?",
+    "Kya aap home delivery karte hain?",
+    "Delivery mein kitni dair lagegi?",
+    "Delivery charges kitne hain?",
+    "Kya aap mere area mein delivery karte hain?",
+    "Ghar par delivery hoti hai?"
+   ]
+  },
+  {
+   "id": "takeaway",
+   "handler": "static",
+   "answer_en": "{takeaway}",
+   "answer_ur": "{takeaway}",
+   "questions": [
+    "Do you offer takeaway?",
+    "Can I pick up my order myself?",
+    "Can I take food away?",
+    "Kya takeaway available hai?",
+    "Kya main apna order khud pick kar sakta hoon?",
+    "Parcel mil jata hai?"
+   ]
+  },
+  {
+   "id": "bill",
+   "handler": "request:bill",
+   "answer_en": "Sure! I've asked our staff to bring the bill to Table {table}.",
+   "answer_ur": "Ji zaroor! Staff ko Table {table} par bill laane ke liye keh diya hai.",
+   "questions": [
+    "Can I get the bill?",
+    "Check please",
+    "I want to pay now",
+    "Bring the bill",
+    "Kya mujhe bill mil sakta hai?",
+    "Bill le aao",
+    "Bill chahiye"
+   ]
+  },
+  {
+   "id": "payment_methods",
+   "handler": "static",
+   "answer_en": "{payment_methods}",
+   "answer_ur": "{payment_methods}",
+   "questions": [
+    "Do you accept cash?",
+    "Do you accept credit cards?",
+    "Can I pay through JazzCash?",
+    "Do you accept Easypaisa?",
+    "Can I pay by card?",
+    "Payment options",
+    "Kya aap cash accept karte hain?",
+    "Kya aap card accept karte hain?",
+    "Kya main JazzCash se payment kar sakta hoon?",
+    "Kya aap Easypaisa accept karte hain?",
+    "Card se payment ho jati hai?",
+    "Payment kaise karun?"
+   ]
+  },
+  {
+   "id": "split_bill",
+   "handler": "static",
+   "answer_en": "{split_bill}",
+   "answer_ur": "{split_bill}",
+   "questions": [
+    "Can we split the bill?",
+    "Separate bills please",
+    "Kya hum bill divide kar sakte hain?",
+    "Alag alag bill chahiye"
+   ]
+  },
+  {
+   "id": "receipt",
+   "handler": "static",
+   "answer_en": "{receipt}",
+   "answer_ur": "{receipt}",
+   "questions": [
+    "Can I get a receipt?",
+    "I need a receipt",
+    "Kya mujhe receipt mil sakti hai?",
+    "Receipt chahiye"
+   ]
+  },
+  {
+   "id": "pay_after",
+   "handler": "static",
+   "answer_en": "{pay_after}",
+   "answer_ur": "{pay_after}",
+   "questions": [
+    "Can I pay after eating?",
+    "Do I pay first or later?",
+    "Kya main khana khanay ke baad payment kar sakta hoon?",
+    "Pehle payment karni hai ya baad mein?"
+   ]
+  },
+  {
+   "id": "complaint",
+   "handler": "complaint",
+   "answer_en": "I'm really sorry about that! I've alerted our manager and staff for Table {table}. Someone will come to you right away.",
+   "answer_ur": "Mujhe iska bohat afsos hai! Maine manager aur staff ko Table {table} ke liye bata diya hai. Koi abhi aap ke paas aayega.",
+   "questions": [
+    "My food is too cold.",
+    "My order is late.",
+    "This is not what I ordered.",
+    "The food is too spicy.",
+    "Can you replace this dish?",
+    "There is a problem with my bill.",
+    "I ordered something else.",
+    "The food is not fresh.",
+    "I am not satisfied with the service.",
+    "The waiter was rude",
+    "Mera khana bohat thanda hai.",
+    "Mera order late ho raha hai.",
+    "Yeh woh nahi hai jo maine order kiya tha.",
+    "Khana bohat zyada spicy hai.",
+    "Kya aap yeh dish replace kar sakte hain?",
+    "Mere bill mein koi masla hai.",
+    "Maine kuch aur order kiya tha.",
+    "Khana fresh nahi hai.",
+    "Main aap ki service se satisfied nahi hoon.",
+    "Waiter ka rawaiya acha nahi tha"
+   ]
+  },
+  {
+   "id": "hours",
+   "handler": "static",
+   "answer_en": "{hours}",
+   "answer_ur": "{hours}",
+   "questions": [
+    "What time do you open?",
+    "What time do you close?",
+    "Are you open on Sundays?",
+    "Are you open on Friday?",
+    "Opening hours",
+    "Aap kitne bajay restaurant kholte hain?",
+    "Aap kitne bajay band karte hain?",
+    "Kya aap Sunday ko khulay hotay hain?",
+    "Aap kab khulte hain?",
+    "Closing time kya hai?"
+   ]
+  },
+  {
+   "id": "location",
+   "handler": "static",
+   "answer_en": "{location}",
+   "answer_ur": "{location}",
+   "questions": [
+    "Where is your restaurant located?",
+    "What is your address?",
+    "Where are you located?",
+    "Aap ka restaurant kahan hai?",
+    "Address kya hai?",
+    "Restaurant ka address batao"
+   ]
+  },
+  {
+   "id": "parking",
+   "handler": "static",
+   "answer_en": "{parking}",
+   "answer_ur": "{parking}",
+   "questions": [
+    "Do you have parking?",
+    "Where can I park my car?",
+    "Kya parking available hai?",
+    "Gari kahan park karun?"
+   ]
+  },
+  {
+   "id": "ac_info",
+   "handler": "static",
+   "answer_en": "{ac_info}",
+   "answer_ur": "{ac_info}",
+   "questions": [
+    "Is your restaurant air-conditioned?",
+    "Is it air conditioned inside?",
+    "Kya restaurant mein AC hai?",
+    "Kya andar AC hai?"
+   ]
+  },
+  {
+   "id": "kids_allowed",
+   "handler": "static",
+   "answer_en": "{kids_allowed}",
+   "answer_ur": "{kids_allowed}",
+   "questions": [
+    "Are children allowed?",
+    "Can I bring my kids?",
+    "Kya bachon ko restaurant mein allow hai?",
+    "Bachon ko laa sakte hain?"
+   ]
+  },
+  {
+   "id": "prayer",
+   "handler": "static",
+   "answer_en": "{prayer_area}",
+   "answer_ur": "{prayer_area}",
+   "questions": [
+    "Do you have a prayer area?",
+    "Is there a place to pray?",
+    "Kya namaz parhnay ki jagah hai?",
+    "Namaz ki jagah hai?"
+   ]
+  },
+  {
+   "id": "cake",
+   "handler": "static",
+   "answer_en": "{outside_cake}",
+   "answer_ur": "{outside_cake}",
+   "questions": [
+    "Can I bring my own cake?",
+    "Can we bring a cake?",
+    "Kya main apna cake la sakta hoon?",
+    "Apna cake le aaun?"
+   ]
+  },
+  {
+   "id": "birthday",
+   "handler": "static",
+   "answer_en": "{birthday}",
+   "answer_ur": "{birthday}",
+   "questions": [
+    "Do you arrange birthday parties?",
+    "Do you host birthday parties?",
+    "Kya aap birthday parties arrange karte hain?",
+    "Birthday celebration kar sakte hain?"
+   ]
+  },
+  {
+   "id": "mild_reco",
+   "handler": "recommend:mild",
+   "answer_en": "Here are our mild dishes:",
+   "answer_ur": "Ye hamari kam mirch wali dishes hain:",
+   "questions": [
+    "What should I eat if I don't like spicy food?",
+    "I can't eat spicy food, what do you suggest?",
+    "Something not spicy please",
+    "Agar mujhe spicy khana pasand nahi to main kya khaon?",
+    "Mujhe teekha pasand nahi, kya khaun?",
+    "Kam mirch wala kuch batao"
+   ]
+  },
+  {
+   "id": "budget_reco",
+   "handler": "recommend:budget",
+   "answer_en": "Here is what you can get within your budget:",
+   "answer_ur": "Aap ke budget mein ye mil sakta hai:",
+   "questions": [
+    "I have only 500 rupees. What can I order?",
+    "What can I get for 300 rupees?",
+    "I have 400 rupees",
+    "Mere paas sirf 500 rupay hain, main kya order kar sakta hoon?",
+    "Mere paas 400 rupay hain",
+    "300 mein kya mil sakta hai?"
+   ]
+  },
+  {
+   "id": "group_reco",
+   "handler": "recommend:people",
+   "answer_en": "Here is a good mix for your group:",
+   "answer_ur": "Aap ke group ke liye ye acha rahega:",
+   "questions": [
+    "What is enough for three people?",
+    "Can you suggest something for my family?",
+    "Food for four people",
+    "Suggest something for 5 of us",
+    "Teen logon ke liye kya kafi rahega?",
+    "Kya aap meri family ke liye kuch suggest kar sakte hain?",
+    "Family ke liye kuch",
+    "Chaar logon ke liye khana"
+   ]
+  },
+  {
+   "id": "quick",
+   "handler": "recommend:quick",
+   "answer_en": "These are quick to prepare:",
+   "answer_ur": "Ye jaldi tayyar ho jati hain:",
+   "questions": [
+    "I am in a hurry. What can you serve quickly?",
+    "I'm in a rush",
+    "Something quick please",
+    "Mujhe jaldi hai, aap kya jaldi serve kar sakte hain?",
+    "Jaldi wala khana",
+    "Jaldi kuch mil jaye"
+   ]
+  },
+  {
+   "id": "compare",
+   "handler": "compare",
+   "answer_en": "Tell me the two dishes, for example: 'Zinger Burger vs Beef Burger'.",
+   "answer_ur": "Do dishes ke naam batayein, jaise: 'Zinger Burger vs Beef Burger'.",
+   "questions": [
+    "What is the difference between these two dishes?",
+    "Which is better, the zinger or the beef burger?",
+    "In dono dishes mein kya farq hai?",
+    "In dono mein se konsa behtar hai?"
+   ]
+  },
+  {
+   "id": "reorder",
+   "handler": "reorder",
+   "answer_en": "",
+   "answer_ur": "",
+   "questions": [
+    "Can I get the same order as last time?",
+    "Repeat my last order",
+    "Kya mujhe pichli dafa wala hi order mil sakta hai?",
+    "Pichla order dobara"
+   ]
+  },
+  {
+   "id": "light",
+   "handler": "recommend:light",
+   "answer_en": "Here are some light options:",
+   "answer_ur": "Ye halki phulki dishes hain:",
+   "questions": [
+    "Do you have something light to eat?",
+    "Something light please",
+    "A light snack",
+    "Kya aap ke paas halka phulka khana hai?",
+    "Halka sa kuch",
+    "Halka phulka khana"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,178 @@
+message,expected_faq_id
+show me the menu please,menu_view
+menu dikhao yar,menu_view
+what all do you have to eat,menu_view
+is your food desi,cuisine
+do you serve chinese food,cuisine
+kya aap fast food serve karte ho,cuisine
+what's your best seller,popular
+konsi dish sab se zyada pasand ki jati hai,popular
+what do you suggest for me,popular
+is the karahi available today,item_available
+kya biryani aaj hai,item_available
+menu for kids,kids_menu
+bachon ke liye khana hai kya,kids_menu
+any veg dishes,veg_options
+kya aap ke paas veg hai,veg_options
+how much is the zinger burger,price_item
+pizza ki qeemat kya hai,price_item
+price of lassi,price_item
+any offers right now,deals
+koi deal chal rahi hai,deals
+do you have a family package,deals
+does the bill include gst,tax
+tax alag se lagta hai kya,tax
+what is the lowest priced thing,cheapest
+sab se sasti dish dikhao,cheapest
+how spicy is the biryani,spicy_check
+karahi teekhi hoti hai?,spicy_check
+is there chicken in the pizza,contains_check
+kya zinger mein cheese hai,contains_check
+does the burger have beef,contains_check
+any nut allergy items,allergen
+kya is mein moongphali hai,allergen
+do you use fresh ingredients,freshness
+kya sab kuch taza banta hai,freshness
+is your meat halal,halal
+kya aap ka khana halal hai,halal
+can i get it with less chilli,customize
+bina piyaz ke bana do,customize
+extra sauce chahiye,customize
+can vegetarians eat this,veg_suitable
+kya ye veg hai,veg_suitable
+i'd like to order a pizza,order_item
+mujhe zinger burger chahiye,order_item
+give me two burgers,order_item
+how do i place an order,order_how
+order kaise karun,order_how
+i want to change my order,order_change
+order cancel karna hai,order_change
+where is my food,order_status
+mera order kab aayega,order_status
+how much longer for my order,order_status
+do you take bookings,reservation
+table book karna hai,reservation
+can i reserve for tomorrow,reservation
+is there outside seating,outdoor
+bahar baithne ki jagah hai kya,outdoor
+family section hai kya,family_area
+is there a family hall,family_area
+i want a window seat,window
+window wali table mil sakti hai,window
+how many seats per table,capacity
+ek table par kitne log,capacity
+how long to wait for a table,waiting
+table ke liye kitna intezar,waiting
+water please,water
+pani chahiye,water
+need some tissues,tissues
+tissue paper chahiye,tissues
+need a fork,spoon
+mujhe chamach chahiye,spoon
+table is dirty,clean_table
+table saaf kar do,clean_table
+where is the toilet,washroom
+bathroom kahan hai,washroom
+is there internet here,wifi
+wifi milta hai,wifi
+wifi password please,wifi_password
+wifi ka password batao,wifi_password
+i want to talk to the manager,manager
+manager ko bulao,manager
+"it is hot, turn on the ac",ac_request
+ac on kar do,ac_request
+need one more chair,chair
+ek aur kursi chahiye,chair
+do you deliver,delivery
+ghar par delivery hoti hai,delivery
+delivery charges kitne hain,delivery
+can i take food away,takeaway
+parcel mil jata hai,takeaway
+check please,bill
+bill le aao,bill
+do you take visa,payment_methods
+kya card chalta hai,payment_methods
+can i pay with jazzcash,payment_methods
+separate bills please,split_bill
+bill barabar bantna hai,split_bill
+i need a receipt,receipt
+parchi mil sakti hai,receipt
+do i pay first or later,pay_after
+pehle khana phir payment,pay_after
+the food is cold,complaint
+khana thanda hai,complaint
+you got my order wrong,complaint
+order bohat late hai,complaint
+this is stale,complaint
+when do you open,hours
+aap kab khulte hain,hours
+are you open on friday,hours
+where are you located,location
+restaurant ka address,location
+is there a parking area,parking
+gari kahan park karun,parking
+is it air conditioned,ac_info
+kya andar AC hai,ac_info
+can i bring my kids,kids_allowed
+bachon ko laa sakte hain,kids_allowed
+is there a place to pray,prayer
+namaz ki jagah hai,prayer
+can we bring a cake,cake
+apna cake le aaun,cake
+do you host birthday parties,birthday
+birthday celebration kar sakte hain,birthday
+"i can't eat spicy food, what do you suggest",mild_reco
+mujhe teekha pasand nahi kya khaun,mild_reco
+what can i get for 300 rupees,budget_reco
+mere paas 400 rupay hain,budget_reco
+food for four people,group_reco
+family ke liye kuch,group_reco
+suggest something for 5 of us,group_reco
+i'm in a rush,quick
+jaldi wala khana,quick
+"which is better, the zinger or the beef burger",compare
+in dono mein se konsa behtar,compare
+repeat my last order,reorder
+pichla order dobara,reorder
+something light please,light
+halka sa kuch,light
+spicy under 1000,NONE
+kuch meetha batao,NONE
+my budget is 300,NONE
+vegetarian for two,NONE
+hello,NONE
+salam,NONE
+who are you,NONE
+tell me a joke,NONE
+asdfgh,NONE
+cheesy pizza under 800,NONE
+thanda drink,NONE
+sushi hai,NONE
+bhook lagi hai,NONE
+pizza please,NONE
+something with chicken,NONE
+show me burgers,NONE
+2 log 1500,NONE
+dessert,NONE
+how is the weather,NONE
+cricket score,NONE
+what is 2+2,NONE
+i love pizza,NONE
+you are great,NONE
+thanks,NONE
+ok,NONE
+goodbye,NONE
+mild burger,NONE
+spicy pizza,NONE
+kuch teekha batao,NONE
+sasta sa kuch,NONE
+Something under 500,NONE
+1000 sa kam ma kuch batao,NONE
+your restaurant name,NONE
+best pasta in town,NONE
+tum kon ho,NONE
+kya haal hai,NONE
+good evening,NONE
+who won the match,NONE
+mujhe naukri chahiye,NONE
+sing a song,NONE

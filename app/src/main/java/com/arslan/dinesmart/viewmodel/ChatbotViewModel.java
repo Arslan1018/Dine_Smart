@@ -1,8 +1,11 @@
 package com.arslan.dinesmart.viewmodel;
 
+import android.app.Application;
+
+import androidx.annotation.NonNull;
+import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
-import androidx.lifecycle.ViewModel;
 
 import com.arslan.dinesmart.model.ChatMessage;
 import com.arslan.dinesmart.model.Dish;
@@ -11,7 +14,7 @@ import com.arslan.dinesmart.repository.ChatbotRepository;
 import java.util.ArrayList;
 import java.util.List;
 
-public class ChatbotViewModel extends ViewModel {
+public class ChatbotViewModel extends AndroidViewModel {
 
     private static final int MAX_MESSAGES_PER_SESSION = 20;
     private static final long DEBOUNCE_INTERVAL_MS = 1500;
@@ -27,7 +30,8 @@ public class ChatbotViewModel extends ViewModel {
     private final List<String> historyStrings = new ArrayList<>();
     private long lastSendTimestamp = 0;
 
-    public ChatbotViewModel() {
+    public ChatbotViewModel(@NonNull Application application) {
+        super(application);
         this.repository = new ChatbotRepository();
         addBotGreeting();
     }
@@ -77,7 +81,7 @@ public class ChatbotViewModel extends ViewModel {
 
         isLoadingLiveData.setValue(true);
 
-        repository.sendMessage(trimmed, new ArrayList<>(historyStrings), new ChatbotRepository.ChatCallback() {
+        repository.sendMessage(getApplication(), trimmed, new ArrayList<>(historyStrings), new ChatbotRepository.ChatCallback() {
             @Override
             public void onResponse(String reply, List<Dish> recommendedDishes) {
                 isLoadingLiveData.setValue(false);

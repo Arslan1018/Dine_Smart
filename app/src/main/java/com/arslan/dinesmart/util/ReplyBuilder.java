@@ -2,7 +2,6 @@ package com.arslan.dinesmart.util;
 
 import com.arslan.dinesmart.model.ChatQuery;
 
-import java.util.List;
 import java.util.Random;
 
 public class ReplyBuilder {
@@ -10,6 +9,10 @@ public class ReplyBuilder {
     private static final Random random = new Random();
 
     public static String buildReply(ChatQuery query, RecommendationEngine.Result result) {
+        return buildReply(query, result, null);
+    }
+
+    public static String buildReply(ChatQuery query, RecommendationEngine.Result result, ItemResolver.ResolutionResult itemRes) {
         boolean isUr = query != null && ("UR".equalsIgnoreCase(query.language) || "roman_urdu".equalsIgnoreCase(query.language));
 
         if (query != null && "GREETING".equalsIgnoreCase(query.intent)) {
@@ -34,14 +37,32 @@ public class ReplyBuilder {
                     : "I am the AI Waiter at Spice Garden. I can help you with menu recommendations, budget deals, and dish details!";
         }
 
+        // Check Mixed Request (e.g. "sushi and pizza"): unknown item + known dishes returned
+        if (itemRes != null && itemRes.unknownItems != null && !itemRes.unknownItems.isEmpty()
+                && result != null && result.dishes != null && !result.dishes.isEmpty()) {
+            String unk = itemRes.unknownItems.get(0);
+            return isUr
+                    ? "Maaf kijiye, hamare menu mein " + unk + " nahi hai. Lekin ye rahe aap ke liye options:"
+                    : "Sorry, we don't have " + unk + " on our menu. But here are our recommended options:";
+        }
+
         // Recommend / Popular intents
         String status = result != null ? result.status : "NO_MATCH";
 
         if ("ITEM_NOT_ON_MENU".equalsIgnoreCase(status)) {
-            String item = (query != null && query.include != null && !query.include.isEmpty()) ? query.include.get(0) : "that item";
-            return isUr
-                    ? "Maaf kijiyega, hmare menu me " + item + " available nahi hai. Hmare paas Desi dishes, Burgers, Pizza, Sides, aur Drinks hain!"
-                    : "Sorry, we don't have " + item + " on our menu. We specialize in Desi dishes, Burgers, Pizza, Sides, and Drinks!";
+            String item = (itemRes != null && itemRes.unknownItems != null && !itemRes.unknownItems.isEmpty())
+                    ? itemRes.unknownItems.get(0)
+                    : ((query != null && query.include != null && !query.include.isEmpty()) ? query.include.get(0) : "that item");
+
+            return isUr ? getRandomString(
+                    "Maaf kijiye, hamare menu mein " + item + " nahi hai. Kya aap hamari popular dishes dekhna chahenge?",
+                    "Afsos, hmare menu me " + item + " available nahi hai. Kya main aap ko hmare top specials dikhaoon?",
+                    "Maaf kijiyega, " + item + " hmare paas nahi hai. Kya aap hmare popular menu items dekhna chahenge?"
+            ) : getRandomString(
+                    "Sorry, we don't have " + item + " on our menu. Would you like to see our popular dishes?",
+                    "Unfortunately, " + item + " is not available on our menu. Shall I show you our top recommended dishes?",
+                    "We don't serve " + item + " at Spice Garden. Would you like to check out our specials instead?"
+            );
         }
 
         if ("NOTHING_UNDER_BUDGET".equalsIgnoreCase(status)) {
