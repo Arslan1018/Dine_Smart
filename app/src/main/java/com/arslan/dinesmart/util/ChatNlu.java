@@ -8,47 +8,49 @@ import com.google.gson.Gson;
 
 import org.tensorflow.lite.Interpreter;
 
+import java.io.BufferedReader;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.nio.MappedByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
-import java.util.AbstractMap;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 
 public class ChatNlu {
 
     private static final String TAG = "DineSmart";
     private static final String MODEL_FILE = "chat_nlu.tflite";
-    private static final String META_FILE = "chat_nlu_meta.json";
+    private static final String VOCAB_FILE = "vocab.txt";
+    private static final String LABELS_FILE = "labels.txt";
+    private static final String NORM_FILE = "normalization.json";
 
     private static ChatNlu instance;
 
     private Interpreter interpreter;
-    private MetaData metaData;
+    private List<String> labels = new ArrayList<>();
+    private Map<String, Integer> vocabMap = new HashMap<>();
+    private NormalizationConfig normConfig;
 
-    public static class MetaData {
-        public List<String> intents;
-        public List<String> attrs;
-        public int n_feat = 4096;
-        public List<Integer> ngrams;
-        public float threshold = 0.5f;
-        public float min_intent_conf = 0.5f;
+    public static class NormalizationConfig {
+        public int max_len = 32;
+        public int pad_id = 0;
+        public int unknown_id = 1;
+        public boolean lowercase = true;
+        public boolean remove_non_ascii_alphanumeric = true;
+        public boolean collapse_whitespace = true;
+        public Map<String, String> spelling_map = new HashMap<>();
     }
 
     public static class NluResult {
-        public String topIntent = "OTHER";
+        public String topIntent = "out_of_scope";
         public float intentConfidence = 0.0f;
         public Map<String, Float> intentProbabilities = new HashMap<>();
-        public Map<String, Float> attrProbabilities = new HashMap<>();
-        public Set<String> activeAttrs = new HashSet<>();
     }
 
     private ChatNlu(Context context) {
@@ -62,9 +64,21 @@ public class ChatNlu {
         }
 
         try {
-            loadMetadata(context);
+            loadVocab(context);
         } catch (Exception e) {
-            Log.e(TAG, "Error loading chat_nlu metadata: " + e.getMessage(), e);
+            Log.e(TAG, "Error loading vocab.txt: " + e.getMessage(), e);
+        }
+
+        try {
+            loadLabels(context);
+        } catch (Exception e) {
+            Log.e(TAG, "Error loading labels.txt: " + e.getMessage(), e);
+        }
+
+        try {
+            loadNormalization(context);
+        } catch (Exception e) {
+            Log.e(TAG, "Error loading normalization.json: " + e.getMessage(), e);
         }
     }
 
@@ -73,10 +87,6 @@ public class ChatNlu {
             instance = new ChatNlu(context.getApplicationContext());
         }
         return instance;
-    }
-
-    public MetaData getMetaData() {
-        return metaData;
     }
 
     private MappedByteBuffer loadModelFile(Context context) throws IOException {
@@ -90,122 +100,104 @@ public class ChatNlu {
         return buffer;
     }
 
-    private void loadMetadata(Context context) throws IOException {
-        InputStream is = context.getAssets().open(META_FILE);
+    private void loadVocab(Context context) throws IOException {
+        BufferedReader reader = new BufferedReader(new InputStreamReader(context.getAssets().open(VOCAB_FILE), StandardCharsets.UTF_8));
+        String line;
+        int id = 0;
+        while ((line = reader.readLine()) != null) {
+            vocabMap.put(line.trim(), id++);
+        }
+        reader.close();
+    }
+
+    private void loadLabels(Context context) throws IOException {
+        BufferedReader reader = new BufferedReader(new InputStreamReader(context.getAssets().open(LABELS_FILE), StandardCharsets.UTF_8));
+        String line;
+        while ((line = reader.readLine()) != null) {
+            String label = line.trim();
+            if (!label.isEmpty()) {
+                labels.add(label);
+            }
+        }
+        reader.close();
+    }
+
+    private void loadNormalization(Context context) throws IOException {
+        InputStream is = context.getAssets().open(NORM_FILE);
         int size = is.available();
         byte[] buffer = new byte[size];
-        int readBytes = is.read(buffer);
+        is.read(buffer);
         is.close();
-
-        if (readBytes > 0) {
-            String jsonStr = new String(buffer, 0, readBytes, StandardCharsets.UTF_8);
-            Gson gson = new Gson();
-            this.metaData = gson.fromJson(jsonStr, MetaData.class);
-        }
+        String jsonStr = new String(buffer, StandardCharsets.UTF_8);
+        Gson gson = new Gson();
+        normConfig = gson.fromJson(jsonStr, NormalizationConfig.class);
     }
 
     public NluResult analyze(String text) {
         NluResult result = new NluResult();
-        if (text == null || text.trim().isEmpty()) {
+        if (text == null || text.trim().isEmpty() || interpreter == null || labels.isEmpty()) {
             return result;
         }
 
-        float[] inputFeatures = extractFeatures(text);
+        int maxLen = normConfig != null ? normConfig.max_len : 32;
+        int padId = normConfig != null ? normConfig.pad_id : 0;
+        int unknownId = normConfig != null ? normConfig.unknown_id : 1;
+        Map<String, String> spellingMap = normConfig != null ? normConfig.spelling_map : new HashMap<>();
 
-        if (interpreter == null || metaData == null) {
-            Log.w(TAG, "ChatNlu TFLite interpreter or metadata is null.");
-            return result;
+        // 1. Preprocessing as per integration notes
+        String processed = text.toLowerCase(Locale.ROOT);
+        processed = processed.replaceAll("[^a-z0-9\\s]", " ");
+        processed = processed.replaceAll("\\s+", " ").trim();
+
+        String[] rawTokens = processed.isEmpty() ? new String[0] : processed.split("\\s+");
+        int[] tokenIds = new int[maxLen];
+        for (int i = 0; i < maxLen; i++) {
+            tokenIds[i] = padId;
         }
 
-        float[][] input = new float[1][4096];
-        System.arraycopy(inputFeatures, 0, input[0], 0, 4096);
+        int count = Math.min(rawTokens.length, maxLen);
+        for (int i = 0; i < count; i++) {
+            String token = rawTokens[i];
+            if (spellingMap.containsKey(token)) {
+                token = spellingMap.get(token);
+            }
+            if (vocabMap.containsKey(token)) {
+                tokenIds[i] = vocabMap.get(token);
+            } else {
+                tokenIds[i] = unknownId;
+            }
+        }
 
-        float[][] output = new float[1][18]; // 8 intents + 10 attrs
+        int[][] input = new int[1][maxLen];
+        System.arraycopy(tokenIds, 0, input[0], 0, maxLen);
+
+        float[][] output = new float[1][labels.size()];
 
         try {
             interpreter.run(input, output);
         } catch (Exception e) {
-            Log.e(TAG, "Error running TFLite ChatNlu interpreter: " + e.getMessage(), e);
+            Log.e(TAG, "Error running TFLite sequence model: " + e.getMessage(), e);
             return result;
         }
 
-        // Parse 8 Intent Probabilities (indexes 0 to 7)
-        List<String> intentNames = metaData.intents;
         float maxProb = -1.0f;
-        String bestIntent = "OTHER";
+        String bestIntent = labels.get(0);
 
-        List<Map.Entry<String, Float>> intentList = new ArrayList<>();
-
-        if (intentNames != null) {
-            for (int i = 0; i < Math.min(8, intentNames.size()); i++) {
-                String intentName = intentNames.get(i);
-                float prob = output[0][i];
-                result.intentProbabilities.put(intentName, prob);
-                intentList.add(new AbstractMap.SimpleEntry<>(intentName, prob));
-
-                if (prob > maxProb) {
-                    maxProb = prob;
-                    bestIntent = intentName;
-                }
+        for (int i = 0; i < labels.size(); i++) {
+            String intent = labels.get(i);
+            float prob = output[0][i];
+            result.intentProbabilities.put(intent, prob);
+            if (prob > maxProb) {
+                maxProb = prob;
+                bestIntent = intent;
             }
         }
 
         result.topIntent = bestIntent;
         result.intentConfidence = maxProb;
 
-        // Parse 10 Attribute Probabilities (indexes 8 to 17)
-        List<String> attrNames = metaData.attrs;
-        float thresh = metaData.threshold > 0 ? metaData.threshold : 0.5f;
-
-        if (attrNames != null) {
-            for (int i = 0; i < Math.min(10, attrNames.size()); i++) {
-                String attrName = attrNames.get(i);
-                float prob = output[0][8 + i];
-                result.attrProbabilities.put(attrName, prob);
-                if (prob >= thresh) {
-                    result.activeAttrs.add(attrName);
-                }
-            }
-        }
-
-        // Log top-3 intents and active attributes
-        intentList.sort((e1, e2) -> Float.compare(e2.getValue(), e1.getValue()));
-        StringBuilder top3Log = new StringBuilder();
-        for (int i = 0; i < Math.min(3, intentList.size()); i++) {
-            top3Log.append(intentList.get(i).getKey()).append(": ").append(String.format(Locale.US, "%.3f", intentList.get(i).getValue())).append(", ");
-        }
-
-        Log.d(TAG, "NLU Text: '" + text + "' | Top Intents: [" + top3Log + "] | Active Attrs (>= " + thresh + "): " + result.activeAttrs);
-
+        Log.d(TAG, "NLU Text: '" + text + "' | Intent: " + bestIntent + " (Conf: " + maxProb + ")");
         return result;
-    }
-
-    public static float[] extractFeatures(String text) {
-        String t = " " + text.toLowerCase(Locale.ROOT)
-                .replaceAll("[0-9]+", "0")
-                .replaceAll("[^a-z0 ]", " ")
-                .replaceAll("\\s+", " ")
-                .trim() + " ";
-
-        float[] v = new float[4096];
-        byte[] bytes = t.getBytes(StandardCharsets.UTF_8);
-
-        for (int n = 2; n <= 4; n++) {
-            for (int i = 0; i + n <= t.length(); i++) {
-                long h = 2166136261L;
-                for (int bIdx = i; bIdx < i + n; bIdx++) {
-                    h ^= (bytes[bIdx] & 0xFF);
-                    h = (h * 16777619L) & 0xFFFFFFFFL;
-                }
-                v[(int) (h % 4096)] += 1.0f;
-            }
-        }
-
-        for (int i = 0; i < 4096; i++) {
-            v[i] = (float) Math.log1p(v[i]);
-        }
-
-        return v;
     }
 
     public void close() {

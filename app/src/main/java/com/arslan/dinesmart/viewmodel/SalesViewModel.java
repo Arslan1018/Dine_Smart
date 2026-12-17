@@ -88,10 +88,11 @@ public class SalesViewModel extends ViewModel {
     public LiveData<TrendChartData> getTrendChartData() { return trendChartData; }
     public LiveData<TopDishesData> getTopDishesData() { return topDishesData; }
     public LiveData<DayOfWeekData> getDayOfWeekData() { return dayOfWeekData; }
+    public List<Order> getCachedOrders() { return cachedOrders; }
 
     public void loadSalesData() {
         isLoading.setValue(true);
-        repository.fetchOrdersLast60Days()
+        repository.fetchOrdersLast180Days()
                 .addOnSuccessListener(querySnapshot -> {
                     List<Order> orders = new ArrayList<>();
                     if (querySnapshot != null) {

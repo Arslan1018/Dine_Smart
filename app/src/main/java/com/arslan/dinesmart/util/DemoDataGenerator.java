@@ -190,8 +190,8 @@ public class DemoDataGenerator {
         List<BatchOp> batchOps = new ArrayList<>();
         int orderCount = 0;
 
-        // 2. Generate ~10 weeks (70 days) of historical orders ending yesterday
-        for (int dayOffset = 70; dayOffset >= 1; dayOffset--) {
+        // 2. Generate ~26 weeks (180 days / 6 months) of historical orders ending yesterday
+        for (int dayOffset = 180; dayOffset >= 1; dayOffset--) {
             Calendar dayCal = Calendar.getInstance();
             dayCal.add(Calendar.DAY_OF_YEAR, -dayOffset);
 
@@ -302,10 +302,10 @@ public class DemoDataGenerator {
             }
         }
 
-        // 3. Generate ~150 reviews
-        int reviewCount = 150;
+        // 3. Generate ~300 reviews
+        int reviewCount = 300;
         for (int i = 0; i < reviewCount; i++) {
-            int dayOffset = 1 + random.nextInt(70);
+            int dayOffset = 1 + random.nextInt(180);
             Calendar revCal = Calendar.getInstance();
             revCal.add(Calendar.DAY_OF_YEAR, -dayOffset);
             revCal.set(Calendar.HOUR_OF_DAY, 12 + random.nextInt(10));

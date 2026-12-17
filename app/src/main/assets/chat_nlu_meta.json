@@ -1,1 +1,0 @@
-{"intents": ["GREETING", "RECOMMEND", "POPULAR", "INFO_NAME", "INFO_HOURS", "INFO_PAYMENT", "WHO_ARE_YOU", "OTHER"], "attrs": ["cat_burgers", "cat_pizza", "cat_desi", "cat_sides", "cat_drinks", "cat_desserts", "spice_hot", "spice_mild", "veg", "cheapest"], "n_feat": 4096, "ngrams": [2, 3, 4], "threshold": 0.5, "min_intent_conf": 0.5}

@@ -361,7 +361,7 @@ public class OwnerHomeActivity extends AppCompatActivity {
     private void showGenerateDemoConfirmation() {
         new AlertDialog.Builder(this)
                 .setTitle("Generate Demo Data")
-                .setMessage("Generate ~10 weeks of historical orders and ~150 reviews for analytics and AI testing?")
+                .setMessage("Generate ~26 weeks (6 months) of historical orders and ~300 reviews for analytics and AI testing?")
                 .setPositiveButton("Generate", (dialog, which) -> {
                     setDemoButtonsEnabled(false);
                     Toast.makeText(this, "Generating demo data in batches...", Toast.LENGTH_SHORT).show();

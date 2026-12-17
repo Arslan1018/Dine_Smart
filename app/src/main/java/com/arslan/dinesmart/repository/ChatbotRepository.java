@@ -12,7 +12,6 @@ import com.arslan.dinesmart.util.ItemResolver;
 import com.arslan.dinesmart.util.QueryParser;
 import com.arslan.dinesmart.util.RecommendationEngine;
 import com.arslan.dinesmart.util.ReplyBuilder;
-import com.arslan.dinesmart.util.RestaurantInfo;
 import com.google.firebase.Timestamp;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.QueryDocumentSnapshot;
@@ -156,10 +155,9 @@ public class ChatbotRepository {
         // 2. Pre-process text for ChatNlu by removing price and people phrases
         String cleanedText = QueryParser.removePriceAndPeoplePhrases(userMessage);
 
-        // 3. Offline TFLite ChatNlu Classifier & Facts Loader
+        // 3. Offline TFLite ChatNlu Classifier
         ChatNlu.NluResult nluResult = null;
         if (context != null) {
-            RestaurantInfo.loadFacts(context);
             ChatNlu chatNlu = ChatNlu.getInstance(context);
             String textForNlu = cleanedText.trim().isEmpty() ? userMessage : cleanedText;
             nluResult = chatNlu.analyze(textForNlu);
@@ -287,56 +285,75 @@ public class ChatbotRepository {
         String topIntent = nlu.topIntent != null ? nlu.topIntent : "OTHER";
         float conf = nlu.intentConfidence;
 
-        switch (topIntent) {
-            case "GREETING":
+        switch (topIntent.toLowerCase(Locale.ROOT)) {
+            case "greeting":
                 query.intent = isGreetingGuardTriggered ? "RECOMMEND" : "GREETING";
                 break;
-            case "RECOMMEND":
+            case "goodbye":
+                query.intent = "GOODBYE";
+                break;
+            case "thanks":
+                query.intent = "THANKS";
+                break;
+            case "show_menu":
+                query.intent = "SHOW_MENU";
+                break;
+            case "price":
+            case "availability":
+            case "recommend":
+            case "veg_options":
+            case "dish_info":
                 query.intent = "RECOMMEND";
+                if ("veg_options".equalsIgnoreCase(topIntent)) {
+                    query.vegOnly = true;
+                }
                 break;
-            case "POPULAR":
-                query.intent = "POPULAR";
-                query.sortBy = "POPULAR";
+            case "place_order":
+                query.intent = "PLACE_ORDER";
                 break;
-            case "INFO_NAME":
-                query.intent = "INFO";
-                query.infoTopic = "NAME";
+            case "cancel_order":
+                query.intent = "CANCEL_ORDER";
                 break;
-            case "INFO_HOURS":
-                query.intent = "INFO";
-                query.infoTopic = "HOURS";
+            case "order_status":
+                query.intent = "ORDER_STATUS";
                 break;
-            case "INFO_PAYMENT":
+            case "bill":
+                query.intent = "BILL";
+                break;
+            case "payment_methods":
                 query.intent = "INFO";
                 query.infoTopic = "PAYMENT";
                 break;
-            case "WHO_ARE_YOU":
+            case "timings":
                 query.intent = "INFO";
-                query.infoTopic = "WHO_ARE_YOU";
+                query.infoTopic = "HOURS";
                 break;
-            case "OTHER":
+            case "location":
+                query.intent = "INFO";
+                query.infoTopic = "LOCATION";
+                break;
+            case "delivery":
+                query.intent = "INFO";
+                query.infoTopic = "DELIVERY";
+                break;
+            case "reservation":
+                query.intent = "RESERVE";
+                break;
+            case "complaint":
+                query.intent = "COMPLAINT";
+                break;
+            case "feedback":
+                query.intent = "FEEDBACK";
+                break;
+            case "out_of_scope":
             default:
                 query.intent = "OTHER";
                 break;
         }
 
-        // Active attributes (prob >= threshold 0.5)
-        Set<String> activeAttrs = nlu.activeAttrs != null ? nlu.activeAttrs : new HashSet<>();
+        Set<String> activeAttrs = new HashSet<>();
         List<String> modelCats = new ArrayList<>();
-        if (activeAttrs.contains("cat_burgers")) modelCats.add("Burgers");
-        if (activeAttrs.contains("cat_pizza")) modelCats.add("Pizza");
-        if (activeAttrs.contains("cat_desi")) modelCats.add("Desi");
-        if (activeAttrs.contains("cat_sides")) modelCats.add("Sides");
-        if (activeAttrs.contains("cat_drinks")) modelCats.add("Drinks");
-        if (activeAttrs.contains("cat_desserts")) modelCats.add("Desserts");
-
         query.categories = modelCats;
-
-        if (activeAttrs.contains("spice_hot")) query.spice = "HOT";
-        else if (activeAttrs.contains("spice_mild")) query.spice = "MILD";
-
-        if (activeAttrs.contains("veg")) query.vegOnly = true;
-        if (activeAttrs.contains("cheapest")) query.sortBy = "CHEAPEST";
 
         // Local QueryParser rules ALWAYS WIN for numbers (maxPrice, minPrice, people) and boolean safety filters (vegOnly, exclude)
         if (local.maxPrice != null) query.maxPrice = local.maxPrice;

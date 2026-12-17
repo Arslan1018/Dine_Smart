@@ -11,6 +11,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.arslan.dinesmart.R;
+import com.arslan.dinesmart.util.PdfReportGenerator;
 import com.arslan.dinesmart.viewmodel.SalesViewModel;
 import com.github.mikephil.charting.charts.BarChart;
 import com.github.mikephil.charting.charts.LineChart;
@@ -60,6 +61,18 @@ public class SalesDashboardActivity extends AppCompatActivity {
         barChartDayOfWeek = findViewById(R.id.barChartDayOfWeek);
 
         btnBack.setOnClickListener(v -> finish());
+
+        ImageButton btnExportPdf = findViewById(R.id.btnExportPdf);
+        btnExportPdf.setOnClickListener(v -> {
+            PdfReportGenerator.generateSalesAndProjectReport(
+                    this,
+                    viewModel.getTodaySales().getValue() != null ? viewModel.getTodaySales().getValue() : 0.0,
+                    viewModel.getMonthSales().getValue() != null ? viewModel.getMonthSales().getValue() : 0.0,
+                    viewModel.getMonthOrdersCount().getValue() != null ? viewModel.getMonthOrdersCount().getValue() : 0,
+                    viewModel.getAvgOrderValue().getValue() != null ? viewModel.getAvgOrderValue().getValue() : 0.0,
+                    viewModel.getCachedOrders()
+            );
+        });
 
         setupChartsConfig();
 

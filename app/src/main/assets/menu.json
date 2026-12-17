@@ -1,0 +1,223 @@
+[
+  {
+    "name": "Chicken Biryani",
+    "sample_price_pkr": 650,
+    "vegetarian": false,
+    "category": "Desi",
+    "aliases": [
+      "biryani",
+      "chicken biryani",
+      "chiken biryani"
+    ],
+    "description": "Aromatic rice with chicken and spices."
+  },
+  {
+    "name": "Mutton Karahi",
+    "sample_price_pkr": 1450,
+    "vegetarian": false,
+    "category": "Desi",
+    "aliases": [
+      "karahi",
+      "mutton karhai",
+      "gosht karahi"
+    ],
+    "description": "Mutton cooked with tomatoes, ginger and green chilli."
+  },
+  {
+    "name": "Butter Chicken",
+    "sample_price_pkr": 950,
+    "vegetarian": false,
+    "category": "Desi",
+    "aliases": [
+      "makhni chicken"
+    ],
+    "description": "Chicken in a creamy tomato butter sauce."
+  },
+  {
+    "name": "Daal Makhani",
+    "sample_price_pkr": 450,
+    "vegetarian": true,
+    "category": "Desi",
+    "aliases": [
+      "daal",
+      "dal makhani",
+      "daal makhni"
+    ],
+    "description": "Slow-cooked lentils with butter and spices."
+  },
+  {
+    "name": "Palak Paneer",
+    "sample_price_pkr": 520,
+    "vegetarian": true,
+    "category": "Desi",
+    "aliases": [
+      "palak",
+      "paneer"
+    ],
+    "description": "Paneer in a spiced spinach gravy."
+  },
+  {
+    "name": "Zinger Burger",
+    "sample_price_pkr": 550,
+    "vegetarian": false,
+    "category": "Burgers",
+    "aliases": [
+      "zinger"
+    ],
+    "description": "Crispy chicken fillet burger."
+  },
+  {
+    "name": "Smash Beef Burger",
+    "sample_price_pkr": 750,
+    "vegetarian": false,
+    "category": "Burgers",
+    "aliases": [
+      "beef burger",
+      "smash burger"
+    ],
+    "description": "Smashed beef patty burger."
+  },
+  {
+    "name": "Veggie Deluxe Burger",
+    "sample_price_pkr": 480,
+    "vegetarian": true,
+    "category": "Burgers",
+    "aliases": [
+      "veg burger",
+      "veggie burger"
+    ],
+    "description": "Vegetable patty burger."
+  },
+  {
+    "name": "Chicken Tikka Pizza",
+    "sample_price_pkr": 1200,
+    "vegetarian": false,
+    "category": "Pizza",
+    "aliases": [
+      "tikka pizza",
+      "chicken pizza"
+    ],
+    "description": "Pizza topped with chicken tikka."
+  },
+  {
+    "name": "Pepperoni Feast Pizza",
+    "sample_price_pkr": 1400,
+    "vegetarian": false,
+    "category": "Pizza",
+    "aliases": [
+      "pepperoni pizza",
+      "pepperoni"
+    ],
+    "description": "Pizza with pepperoni and mozzarella."
+  },
+  {
+    "name": "Margherita Pizza",
+    "sample_price_pkr": 950,
+    "vegetarian": true,
+    "category": "Pizza",
+    "aliases": [
+      "margherita",
+      "veg pizza",
+      "cheese pizza"
+    ],
+    "description": "Pizza with tomato, basil and mozzarella."
+  },
+  {
+    "name": "Garlic Naan",
+    "sample_price_pkr": 120,
+    "vegetarian": true,
+    "category": "Sides",
+    "aliases": [
+      "naan",
+      "nan"
+    ],
+    "description": "Tandoori naan with garlic butter."
+  },
+  {
+    "name": "French Fries",
+    "sample_price_pkr": 250,
+    "vegetarian": true,
+    "category": "Sides",
+    "aliases": [
+      "fries",
+      "chips"
+    ],
+    "description": "Crispy potato fries."
+  },
+  {
+    "name": "Chicken Wings",
+    "sample_price_pkr": 450,
+    "vegetarian": false,
+    "category": "Sides",
+    "aliases": [
+      "wings"
+    ],
+    "description": "Chicken wings with a spicy glaze."
+  },
+  {
+    "name": "Mango Lassi",
+    "sample_price_pkr": 220,
+    "vegetarian": true,
+    "category": "Drinks",
+    "aliases": [
+      "lassi"
+    ],
+    "description": "Yogurt drink blended with mango."
+  },
+  {
+    "name": "Mint Margarita",
+    "sample_price_pkr": 200,
+    "vegetarian": true,
+    "category": "Drinks",
+    "aliases": [
+      "mint margarita",
+      "margarita"
+    ],
+    "description": "Chilled mint and lemon drink."
+  },
+  {
+    "name": "Fresh Soft Drink",
+    "sample_price_pkr": 100,
+    "vegetarian": true,
+    "category": "Drinks",
+    "aliases": [
+      "soft drink",
+      "cold drink",
+      "coke",
+      "pepsi"
+    ],
+    "description": "Chilled soft drink."
+  },
+  {
+    "name": "Gulab Jamun",
+    "sample_price_pkr": 200,
+    "vegetarian": true,
+    "category": "Desserts",
+    "aliases": [
+      "gulab jamun",
+      "jamun"
+    ],
+    "description": "Milk-solid dumplings in sugar syrup."
+  },
+  {
+    "name": "Kheer",
+    "sample_price_pkr": 250,
+    "vegetarian": true,
+    "category": "Desserts",
+    "aliases": [
+      "rice kheer"
+    ],
+    "description": "Traditional rice pudding."
+  },
+  {
+    "name": "Chocolate Lava Cake",
+    "sample_price_pkr": 450,
+    "vegetarian": true,
+    "category": "Desserts",
+    "aliases": [
+      "lava cake",
+      "chocolate cake"
+    ],
+    "description": "Warm chocolate cake with a molten centre."
+  }
+]

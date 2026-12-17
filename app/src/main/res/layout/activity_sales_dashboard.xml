@@ -37,6 +37,20 @@
             android:textSize="22sp"
             android:textStyle="bold" />
 
+        <View
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <ImageButton
+            android:id="@+id/btnExportPdf"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@android:drawable/ic_menu_save"
+            app:tint="@android:color/white"
+            android:contentDescription="Export PDF Report" />
+
     </LinearLayout>
 
     <!-- Loading ProgressBar -->
@@ -70,7 +84,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="No orders recorded in the last 60 days."
+            android:text="No orders recorded in the last 180 days."
             android:textColor="?android:attr/textColorSecondary"
             android:textSize="14sp" />
     </LinearLayout>

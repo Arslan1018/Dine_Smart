@@ -255,47 +255,45 @@ public class QueryParser {
     }
 
     private static String detectInfoTopic(String lower) {
-        if (lower.contains("water") || lower.contains("pani")) return "WATER";
-        if (lower.contains("tissue")) return "TISSUES";
-        if (lower.contains("spoon") || lower.contains("fork") || lower.contains("cutlery") || lower.contains("chamach") || lower.contains("kanta")) return "CUTLERY";
-        if (lower.contains("clean table") || lower.contains("dirty table") || lower.contains("table saaf")) return "CLEAN_TABLE";
-        if (lower.contains("chair") || lower.contains("kursi")) return "CHAIR";
-        if (lower.contains("wifi password") || lower.contains("wi-fi password") || lower.contains("password")) return "WIFI_PASSWORD";
-        if (lower.contains("wifi") || lower.contains("wi-fi") || lower.contains("internet")) return "WIFI";
-        if (lower.contains("washroom") || lower.contains("toilet") || lower.contains("bathroom")) return "WASHROOM";
-        if (lower.contains("chinese")) return "CUISINE";
-        if (lower.contains("kids menu") || lower.contains("children menu") || lower.contains("bachon ka menu")) return "KIDS_MENU";
-        if (lower.contains("kids") || lower.contains("child") || lower.contains("bachon")) return "KIDS_ALLOWED";
-        if (lower.contains("discount") || lower.contains("deal") || lower.contains("offer")) return "DEALS";
-        if (lower.contains("tax") || lower.contains("gst")) return "TAX";
-        if (lower.contains("fresh")) return "FRESHNESS";
-        if (lower.contains("halal")) return "HALAL";
-        if (lower.contains("nut") || lower.contains("allergy") || lower.contains("badam") || lower.contains("moongphali")) return "ALLERGEN";
-        if (lower.contains("customize") || lower.contains("sauce") || lower.contains("ketchup")) return "CUSTOMIZATION";
-        if (lower.contains("cancel order") || lower.contains("change order")) return "ORDER_CHANGE";
-        if (lower.contains("reservation") || lower.contains("reserve") || lower.contains("book a table") || lower.contains("table book") || lower.contains("bookings")) return "RESERVATION";
-        if (lower.contains("outdoor") || lower.contains("outside seating") || lower.contains("bahar")) return "OUTDOOR_SEATING";
-        if (lower.contains("family area") || lower.contains("family hall") || lower.contains("family section")) return "FAMILY_AREA";
-        if (lower.contains("window")) return "WINDOW_SEATING";
-        if (lower.contains("capacity") || lower.contains("how many people can sit") || lower.contains("seats per table")) return "TABLE_CAPACITY";
-        if (lower.contains("waiting time") || lower.contains("wait for a table") || lower.contains("intezar")) return "WAITING_TIME";
-        if (lower.contains("delivery") || lower.contains("deliver")) return "DELIVERY";
-        if (lower.contains("takeaway") || lower.contains("parcel") || lower.contains("pick up")) return "TAKEAWAY";
-        if (lower.contains("jazzcash") || lower.contains("easypaisa") || lower.contains("card") || lower.contains("cash") || lower.contains("payment")) return "PAYMENT_METHODS";
-        if (lower.contains("split bill") || lower.contains("separate bills") || lower.contains("bill divide") || lower.contains("bantna")) return "SPLIT_BILL";
-        if (lower.contains("receipt") || lower.contains("parchi")) return "RECEIPT";
-        if (lower.contains("pay after") || lower.contains("pay first") || lower.contains("baad mein payment")) return "PAY_AFTER";
-        if (lower.contains("parking") || lower.contains("park")) return "PARKING";
-        if (lower.contains("ac") || lower.contains("air condition")) return "AC_INFO";
-        if (lower.contains("prayer") || lower.contains("namaz")) return "PRAYER_AREA";
-        if (lower.contains("cake")) return "OUTSIDE_CAKE";
-        if (lower.contains("birthday")) return "BIRTHDAY";
-        if (lower.contains("restaurant name") || lower.contains("name of restaurant") || lower.contains("naam kya hai") || lower.equals("your name") || lower.contains("restaurant ka naam")) return "NAME";
-        if (lower.contains("time") || lower.contains("hours") || lower.contains("timing") || lower.contains("open") || lower.contains("close") || lower.contains("kab tak") || lower.contains("sunday")) return "HOURS";
-        if (lower.contains("location") || lower.contains("where is") || lower.contains("kahan hai") || lower.contains("address") || lower.contains("pata")) return "LOCATION";
-        if (lower.contains("manager") || lower.contains("complain") || lower.contains("complaint") || lower.contains("problem") || lower.contains("satisfied") || lower.contains("cold") || lower.contains("late")) return "MANAGER_COMPLAINT";
-        if (lower.contains("order status") || lower.contains("mera order") || lower.contains("order kahan") || lower.contains("confirm")) return "ORDER_STATUS";
-        if (lower.contains("who are you") || lower.contains("tum kon ho") || lower.contains("tu kaun") || lower.contains("who is sami")) return "WHO_ARE_YOU";
+        if (lower.contains("restaurant name") || lower.contains("name of restaurant") || lower.contains("naam kya hai") || lower.equals("your name") || lower.contains("restaurant ka naam")) {
+            return "NAME";
+        }
+        if (lower.contains("time") || lower.contains("hours") || lower.contains("timing") || lower.contains("open") || lower.contains("close") || lower.contains("kab tak") || lower.contains("sunday")) {
+            return "HOURS";
+        }
+        if (lower.contains("location") || lower.contains("where is") || lower.contains("kahan hai") || lower.contains("address") || lower.contains("pata") || lower.contains("parking")) {
+            return "LOCATION";
+        }
+        if (lower.contains("payment") || lower.contains("card") || lower.contains("cash") || lower.contains("pay") || lower.contains("jazzcash") || lower.contains("easypaisa") || lower.contains("split bill")) {
+            return "PAYMENT";
+        }
+        if (lower.contains("reservation") || lower.contains("reserve") || lower.contains("book a table") || lower.contains("table book") || lower.contains("outdoor") || lower.contains("window") || lower.contains("seating") || lower.contains("waiting time")) {
+            return "RESERVATION_SEATING";
+        }
+        if (lower.contains("delivery") || lower.contains("takeaway") || lower.contains("parcel") || lower.contains("home delivery") || lower.contains("charges") || lower.contains("track")) {
+            return "DELIVERY_TAKEAWAY";
+        }
+        if (lower.contains("washroom") || lower.contains("wifi") || lower.contains("wi-fi") || lower.contains("password") || lower.contains("ac") || lower.contains("tissue") || lower.contains("water") || lower.contains("spoon") || lower.contains("clean table")) {
+            return "FACILITIES";
+        }
+        if (lower.contains("kids") || lower.contains("child") || lower.contains("bachon") || lower.contains("birthday") || lower.contains("cake")) {
+            return "KIDS_FAMILY";
+        }
+        if (lower.contains("manager") || lower.contains("complain") || lower.contains("complaint") || lower.contains("problem") || lower.contains("satisfied") || lower.contains("cold") || lower.contains("late")) {
+            return "MANAGER_COMPLAINT";
+        }
+        if (lower.contains("halal") || lower.contains("fresh")) {
+            return "HALAL_FRESH";
+        }
+        if (lower.contains("tax") || lower.contains("receipt")) {
+            return "TAX_RECEIPT";
+        }
+        if (lower.contains("order status") || lower.contains("mera order") || lower.contains("order kahan") || lower.contains("confirm")) {
+            return "ORDER_STATUS";
+        }
+        if (lower.contains("who are you") || lower.contains("tum kon ho") || lower.contains("tu kaun") || lower.contains("who is sami")) {
+            return "WHO_ARE_YOU";
+        }
         return null;
     }
 
@@ -358,12 +356,6 @@ public class QueryParser {
     private static Integer extractPeopleCount(String lower) {
         if (lower.contains("for 2") || lower.contains("for two") || lower.contains("2 log") || lower.contains("do log") || lower.contains("2 people")) {
             return 2;
-        }
-        if (lower.contains("for 3") || lower.contains("for three") || lower.contains("3 log") || lower.contains("teen log") || lower.contains("3 people")) {
-            return 3;
-        }
-        if (lower.contains("for 4") || lower.contains("for four") || lower.contains("4 log") || lower.contains("char log") || lower.contains("4 people")) {
-            return 4;
         }
         return null;
     }

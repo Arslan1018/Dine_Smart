@@ -15,18 +15,18 @@ public class SalesRepository {
         this.db = FirebaseFirestore.getInstance();
     }
 
-    public Task<QuerySnapshot> fetchOrdersLast60Days() {
+    public Task<QuerySnapshot> fetchOrdersLast180Days() {
         Calendar cal = Calendar.getInstance();
-        cal.add(Calendar.DAY_OF_YEAR, -60);
+        cal.add(Calendar.DAY_OF_YEAR, -180);
         cal.set(Calendar.HOUR_OF_DAY, 0);
         cal.set(Calendar.MINUTE, 0);
         cal.set(Calendar.SECOND, 0);
         cal.set(Calendar.MILLISECOND, 0);
 
-        Timestamp sixtyDaysAgo = new Timestamp(cal.getTime());
+        Timestamp oneEightyDaysAgo = new Timestamp(cal.getTime());
 
         return db.collection("orders")
-                .whereGreaterThan("createdAt", sixtyDaysAgo)
+                .whereGreaterThan("createdAt", oneEightyDaysAgo)
                 .get();
     }
 }
